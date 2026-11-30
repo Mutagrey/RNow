@@ -1,0 +1,20 @@
+{
+  "id": "workbench",
+  "name": "RNow — Таблицы",
+  "version": "1.2.0",
+  "hostApi": 1,
+  "entry": "plugins/workbench/index.html",
+  "permissions": [
+    "excel.read",
+    "excel.write"
+  ],
+  "schemaVersion": 1,
+  "assets": [
+    "app.json",
+    "core/bridge.js",
+    "ui/shell.js",
+    "plugins/workbench/index.html",
+    "plugins/workbench/app.css",
+    "plugins/workbench/app.js"
+  ]
+}

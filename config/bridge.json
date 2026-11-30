@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "operations": [
+    {"name": "app.info", "handler": "INFO", "permission": "", "mutates": false, "cancellable": false},
+    {"name": "excel.sheets", "handler": "SHEETS", "permission": "excel.read", "mutates": false, "cancellable": false},
+    {"name": "excel.selection", "handler": "SELECTION", "permission": "excel.read", "mutates": false, "cancellable": false},
+    {"name": "excel.readRange", "handler": "READ", "permission": "excel.read", "mutates": false, "cancellable": false},
+    {"name": "excel.writeRange", "handler": "WRITE", "permission": "excel.write", "mutates": true, "cancellable": false},
+    {"name": "host.commands", "handler": "COMMANDS", "permission": "", "mutates": false, "cancellable": false}
+  ]
+}

@@ -1,0 +1,29 @@
+' Add this handler to the ThisWorkbook module of the HOST xlsm/xlam.
+' If Workbook_BeforeClose already exists, add just the RN_ call to that handler.
+' Paste into the EXISTING ThisWorkbook module, not a new class module.
+' Merge these calls if the workbook already has handlers with the same names.
+Option Explicit
+
+Private Sub Workbook_Open()
+    RN_InstallMenu
+End Sub
+
+Private Sub Workbook_AddinInstall()
+    RN_InstallMenu
+End Sub
+
+Private Sub Workbook_AddinUninstall()
+    ' Close the app before disabling the add-in. This event cannot cancel
+    ' an add-in unload and is not a replacement for normal host shutdown.
+    RN_Excel_Unload
+    RN_RemoveMenu
+End Sub
+
+Private Sub Workbook_BeforeClose(Cancel As Boolean)
+    RN_OnWorkbookBeforeClose Cancel
+    If Not Cancel Then RN_RemoveMenu
+End Sub
+
+Private Sub Workbook_AfterSave(ByVal Success As Boolean)
+    If Success Then RN_Excel_RebindTick
+End Sub

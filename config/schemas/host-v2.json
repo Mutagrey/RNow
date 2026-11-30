@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rnow:host-v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "webview2",
+    "paths",
+    "window",
+    "permissions",
+    "initializationTimeoutSeconds"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "webview2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "loaderX86",
+        "loaderX64",
+        "runtimeFolder"
+      ],
+      "properties": {
+        "loaderX86": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32760,
+          "pattern": "\\.[dD][lL][lL]$"
+        },
+        "loaderX64": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32760,
+          "pattern": "\\.[dD][lL][lL]$"
+        },
+        "runtimeFolder": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32760
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "localApps",
+        "defaultApp",
+        "bundledApp",
+        "documentApp",
+        "profiles",
+        "log"
+      ],
+      "properties": {
+        "localApps": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32760
+        },
+        "defaultApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "bundledApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32760
+        },
+        "documentApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "profiles": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32760
+        },
+        "log": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32760
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "width",
+        "height",
+        "devTools"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 320,
+          "maximum": 8192
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 8192
+        },
+        "devTools": {
+          "type": "boolean"
+        }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowWrite",
+        "allowProjectWrite",
+        "allowRead"
+      ],
+      "properties": {
+        "allowWrite": {
+          "type": "boolean"
+        },
+        "allowProjectWrite": {
+          "type": "boolean"
+        },
+        "allowRead": {
+          "type": "boolean"
+        }
+      }
+    },
+    "initializationTimeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+    }
+  }
+}

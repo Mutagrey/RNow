@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "webview2": {
+    "loaderX86": "C:\\RNow\\x86\\WebView2Loader.dll",
+    "loaderX64": "C:\\RNow\\x64\\WebView2Loader.dll",
+    "runtimeFolder": ""
+  },
+  "paths": {
+    "localApps": "%LOCALAPPDATA%\\RNow\\apps",
+    "defaultApp": "workbench",
+    "bundledApp": "..\\web",
+    "documentApp": "webapp",
+    "profiles": "%LOCALAPPDATA%\\RNow\\profiles",
+    "log": ""
+  },
+  "window": {
+    "title": "RNow",
+    "width": 1240,
+    "height": 820,
+    "devTools": false
+  },
+  "permissions": {
+    "allowWrite": true,
+    "allowProjectWrite": false,
+    "allowRead": true
+  },
+  "initializationTimeoutSeconds": 45
+}
