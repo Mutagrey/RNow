@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Private mItems As Object, mBooks As Object
+Private mHistory As String
 Private mDefault As String, mRoot As String
 Private mBookRead As Boolean, mBookWrite As Boolean, mFileRead As Boolean, mFileWrite As Boolean
 
@@ -66,9 +67,30 @@ Friend Function Describe(ByVal id As String) As Object
     Next key
     If mBooks.Exists(id) Then
         Set book = BookFor(id, False)
+        If Len(book.Path) = 0 Then
+            result.Add "identity", "unsaved-" & id
+        Else
+            result.Add "identity", RN_TextHash("book:" & LCase$(book.FullName))
+        End If
         result.Item("name") = book.Name: result.Item("write") = item.Item("write") And Not book.ReadOnly
+    Else
+        result.Add "identity", RN_TextHash(item.Item("kind") & ":" & LCase$(item.Item("path")))
     End If
     Set Describe = result
+End Function
+
+Friend Function HistoryBinding() As Object
+    Dim path As String, item As Object
+    If Not mFileRead Or Not mFileWrite Then RN_ResourceError "ACCESS_DENIED", "Chat history requires local file access."
+    If Not mItems.Exists(mHistory) Then
+        path = RN_ExpandPath("%LOCALAPPDATA%\RNow\review", "")
+        RN_EnsureFolder RN_JoinPath(path, "snapshots")
+        mHistory = RN_NewIdentity(): Set item = JsonObject()
+        item.Add "kind", "folder": item.Add "path", path: item.Add "id", mHistory
+        item.Add "name", "Chat history": item.Add "write", True
+        mItems.Add mHistory, item
+    End If
+    Set HistoryBinding = Describe(mHistory)
 End Function
 
 Friend Function Listing() As Object
@@ -78,7 +100,7 @@ Friend Function Listing() As Object
         On Error Resume Next
         Set item = Describe(CStr(id))
         On Error GoTo 0
-        If Not item Is Nothing Then rows.Add item
+        If Not item Is Nothing And CStr(id) <> mHistory Then rows.Add item
     Next id
     Set result = JsonObject(): result.Add "items", rows
     Set Listing = result

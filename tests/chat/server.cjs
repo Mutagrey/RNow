@@ -7,8 +7,9 @@ function createSimulator() {
   const sockets = new Set();
   const server = http.createServer((req,res) => {
     const files = {"/":["index.html","text/html"],"/site.js":["site.js","text/javascript"],"/site.css":["site.css","text/css"]};
-    if (!Object.hasOwn(files,req.url)) return res.writeHead(404).end();
-    const [file,type] = files[req.url]; res.writeHead(200,{"Content-Type":type + "; charset=utf-8","Cache-Control":"no-store"});
+    const route=new URL(req.url,"http://localhost").pathname;files["/rooms/planning"]=["alternate.html","text/html"];
+    if (!Object.hasOwn(files,route)) return res.writeHead(404).end();
+    const [file,type] = files[route]; res.writeHead(200,{"Content-Type":type + "; charset=utf-8","Cache-Control":"no-store"});
     fs.createReadStream(path.join(__dirname,file)).pipe(res);
   });
   server.on("upgrade",(req,socket,head) => {
@@ -30,13 +31,7 @@ function createSimulator() {
       if (typeof m.run !== "string" || typeof m.session !== "string" || m.run.length>64 || m.session.length>64) return;
       if (m.op === "stop") { stop(m.run); return; }
       if (m.op !== "send" || runs.size >= 8 || typeof m.text!=="string" || m.text.length>8000) return;
-      // Provide a deterministic agent suggestion when the UI explicitly supplies its tool schema.
-      let answer = "Ответ " + m.model + " · " + m.text;
-      try {
-        const task = JSON.parse(m.text);
-        if (Array.isArray(task.tools) && task.tools.some(t => t.name==="draft.edit"))
-          answer=JSON.stringify({tool:"draft.edit",args:{path:"answer.txt",text:String(task.task).slice(0,300)}});
-      } catch { /* Plain conversation. */ }
+      const answer = "Ответ " + m.model + " · " + m.text;
       const chunks = answer.match(/[\s\S]{1,12}/gu) || [""];
       const timer = setInterval(() => {
         const delta = chunks.shift(), done = !chunks.length;

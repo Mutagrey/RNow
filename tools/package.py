@@ -66,7 +66,7 @@ def check_channel(channel, version, commit, windows):
         raise ValueError("Release requires stable SemVer and qualification of this exact commit/version")
     for arch in ("x86", "x64"):
         entry = windows.get(arch, {})
-        if not isinstance(entry, dict) or any(entry.get(k) != "PASS" for k in ("compile", "selfCheck", "modeless", "reopen", "bindings", "stream32MiB", "twoProcesses", "chat")):
+        if not isinstance(entry, dict) or any(entry.get(k) != "PASS" for k in ("compile", "selfCheck", "modeless", "reopen", "bindings", "stream32MiB", "twoProcesses", "chat", "vbaReview")):
             raise ValueError(f"Missing Windows qualification for {arch}")
         if not isinstance(entry.get("officeBuild"), str) or not entry["officeBuild"].strip():
             raise ValueError(f"Missing Office build for {arch}")

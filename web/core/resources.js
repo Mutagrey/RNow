@@ -137,6 +137,9 @@
       return writeStream(target, [value], value.byteLength, expectedRevision, options);
     }
     return Object.freeze({ read, write, readText, readStream, writeStream,
+      async checkWrite(target,size,expectedRevision,{signal:caller}={}) {
+        const lease=await open("files.openWrite",{...target,size,expectedRevision},signalFor(caller));await close(lease.lease);
+      },
       attach: (kind, access, name) => request("resources.attach", { kind, access, ...(name && { name }) }, signalFor()),
       list: (target = {}) => request(target.binding ? "files.list" : "resources.list", target, signalFor()),
       mkdir: (binding,path) => request("files.mkdir", {binding,path}, signalFor()),

@@ -20,7 +20,9 @@ Public Function RN_TextHash(ByVal value As String) As String
         lastError = Err.LastDllError
         Err.Raise 5, "RN_TextHash", "Cannot create SHA-256 hash (Win32 0x" & Hex$(lastError) & ")."
     End If
-    If AR_CryptHashData(hash, StrPtr(value), LenB(value), 0) = 0 Then Err.Raise 5, , "Cannot hash text."
+    If LenB(value) > 0 Then
+        If AR_CryptHashData(hash, StrPtr(value), LenB(value), 0) = 0 Then Err.Raise 5, , "Cannot hash text."
+    End If
     count = 32
     If AR_CryptGetHashParam(hash, 2, bytes(0), count, 0) = 0 Then Err.Raise 5, , "Cannot read text hash."
     If count <> 32 Then Err.Raise 5, , "Unexpected SHA-256 size."

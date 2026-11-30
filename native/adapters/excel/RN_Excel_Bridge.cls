@@ -21,7 +21,7 @@ Private mSessionId As String, mPageId As String
 Private mAppId As String, mAppName As String, mAppRoot As String, mSourceKind As String
 Private mProfileRoot As String
 Private mAllowRead As Boolean, mAllowWrite As Boolean
-Private mSeen As Object
+Private mSeen As Object, mVbaGrants As Object
 
 Friend Sub Initialize(ByVal book As Excel.Workbook, ByRef config As RN_HostConfig)
     If book Is Nothing Then Err.Raise 5, "RN_Excel_Bridge", "A workbook is required."
@@ -40,7 +40,7 @@ End Sub
 Public Sub BeginDocument()
     If mBusy Then Err.Raise 5, "RN_Excel_Bridge", "Cannot rotate the page during a request."
     mPageId = RN_NewIdentity()
-    Set mSeen = JsonObject()
+    Set mSeen = JsonObject(): Set mVbaGrants = JsonObject()
     Set mBindings = New RN_Excel_Resources
     mBindings.Initialize mAnchor, mLaunch
     RN_DataReset mPageId
@@ -86,9 +86,17 @@ Public Function Handle(ByVal requestJson As String) As String
         Case RN_CMD_SHEETS, RN_CMD_SELECTION, RN_CMD_READ
             If Not mAllowRead Then BridgeFail "READ_DISABLED", "Excel read access was not granted."
             Set mBook = mBindings.BookFor(TargetBook(parameters), False)
-        Case RN_CMD_WRITE
+        Case RN_CMD_WRITE, RN_CMD_CHECK_RANGE
             If Not mAllowWrite Then BridgeFail "WRITE_DISABLED", "Excel write access was not granted."
             Set mBook = mBindings.BookFor(TargetBook(parameters), True)
+        Case RN_CMD_CHAT_STORE
+            If Not mChat Or mSourceKind <> "bundled" Or mLaunch.EntryFile <> "plugins/studio/index.html" Then BridgeFail "ACCESS_DENIED", "Private chat store denied."
+        Case RN_CMD_VBA_MODULES, RN_CMD_VBA_READ, RN_CMD_VBA_WRITE, RN_CMD_CHECK_VBA
+            If Not mLaunch.VbaRead Or Not mAllowRead Or mLaunch.EntryFile <> "plugins/studio/index.html" Then BridgeFail "ACCESS_DENIED", "VBA access denied."
+            If (method = "vba.write" Or method = "vba.checkWrite") And Not (mLaunch.VbaWrite And mAllowWrite) Then BridgeFail "WRITE_DISABLED", "VBA write denied."
+            Set mBook = mBindings.BookFor(RequireString(parameters, "binding", 64), method = "vba.write" Or method = "vba.checkWrite")
+            If mBook Is ThisWorkbook Or mBook.IsAddin Then BridgeFail "ACCESS_DENIED", "Choose a data workbook."
+            If method <> "vba.modules" And Not mVbaGrants.Exists(parameters.Item("binding")) Then BridgeFail "ACCESS_DENIED", "Attach the VBA project first."
         Case RN_CMD_FILES, RN_CMD_OPEN_READ, RN_CMD_CLOSE_FILE
             If Not mFilesRead Then BridgeFail "READ_DISABLED", "File read denied."
         Case RN_CMD_OPEN_WRITE, RN_CMD_COMMIT, RN_CMD_MKDIR
@@ -127,7 +135,26 @@ Public Function Handle(ByVal requestJson As String) As String
             Set result = RN_FinishLease(RequireString(parameters, "lease", 64), True)
             mutationDone = True
         Case RN_CMD_CLOSE_FILE: Set result = RN_FinishLease(RequireString(parameters, "lease", 64), False)
-        Case RN_CMD_CHAT_OPEN: Set result = RN_OpenChat(RequireString(parameters, "origin", 240))
+        Case RN_CMD_CHAT_STORE: Set result = mBindings.HistoryBinding()
+        Case RN_CMD_VBA_MODULES
+            If Not mVbaGrants.Exists(parameters.Item("binding")) Then
+                If MsgBox("Read VBA source in " & mBook.Name & "?", vbYesNo Or vbDefaultButton2, "RNow") <> vbYes Then BridgeFail "CANCELLED", "VBA access cancelled."
+            End If
+            Set result = RN_VbaModules(mBook)
+            mVbaGrants.Item(parameters.Item("binding")) = True
+        Case RN_CMD_VBA_READ
+            Set result = RN_VbaRead(mBook, RequireString(parameters, "module", 31), SourceOffset(parameters, "offset"), OptionalText(parameters, "expectedRevision", 64))
+        Case RN_CMD_CHECK_VBA, RN_CMD_VBA_WRITE
+            If Not parameters.Exists("text") Then BridgeFail "INVALID_PARAMS", "Expected VBA source text."
+            Set result = RN_VbaWrite(mBook, RequireString(parameters, "module", 31), OptionalText(parameters, "text", 131072), _
+                RequireString(parameters, "expectedRevision", 64), SourceOffset(parameters, "start"), SourceOffset(parameters, "count"), method = "vba.checkWrite")
+            mutationDone = (method = "vba.write")
+        Case RN_CMD_CHAT_OPEN
+            If parameters.Exists("url") Then
+                Set result = RN_OpenChat(RequireString(parameters, "url", 2048))
+            Else
+                Set result = RN_OpenChat(RequireString(parameters, "origin", 240), 1)
+            End If
         Case RN_CMD_CHAT_ACTION: Set result = RN_ChatAction(parameters)
         Case RN_CMD_CHAT_RESULT: Set result = RN_ChatResult(RequireString(parameters, "ticket", 64))
         Case RN_CMD_CHAT_CLOSE: RN_ChatClose: Set result = JsonObject()
@@ -140,6 +167,7 @@ Public Function Handle(ByVal requestJson As String) As String
         Case RN_CMD_READ
             Set result = JsonRangeResult(ResolveRange(RequireString(parameters, "sheet", 31), _
                 RequireString(parameters, "address", 40)))
+        Case RN_CMD_CHECK_RANGE: Set result = WriteRange(parameters, True)
         Case RN_CMD_WRITE
             Set result = WriteRange(parameters)
             mutationDone = True
@@ -190,6 +218,17 @@ Private Function RequestPath(ByVal fields As Object, ByVal writing As Boolean) A
     RequestPath = mBindings.FilePath(RequireString(fields, "binding", 64), OptionalText(fields, "path", 220), writing)
 End Function
 
+Private Function SourceOffset(ByVal fields As Object, ByVal key As String) As Long
+    Dim n As Double
+    If Not fields.Exists(key) Then BridgeFail "INVALID_PARAMS", "Missing source offset: " & key
+    Select Case VarType(fields.Item(key))
+        Case vbByte, vbInteger, vbLong, vbDouble: n = fields.Item(key)
+        Case Else: BridgeFail "INVALID_PARAMS", "Expected a numeric source offset."
+    End Select
+    If n < 0 Or n > 4194304 Or n <> Fix(n) Then BridgeFail "INVALID_PARAMS", "Invalid source offset."
+    SourceOffset = CLng(n)
+End Function
+
 Private Function ByteSize(ByVal fields As Object) As Long
     Dim n As Double
     If Not fields.Exists("size") Then BridgeFail "INVALID_PARAMS", "Missing byte size."
@@ -213,7 +252,9 @@ Private Function AppInfo() As Object
     openBook = AnchorOpen() And Len(mBindings.DefaultId) > 0
     If openBook And mAllowWrite Then capabilities.Add "write", Not mBook.ReadOnly Else capabilities.Add "write", False
     capabilities.Add "filesRead", mFilesRead: capabilities.Add "filesWrite", mFilesWrite
-    capabilities.Add "chat", mChat
+    capabilities.Add "vbaRead", mLaunch.VbaRead And mAllowRead
+    capabilities.Add "vbaWrite", mLaunch.VbaWrite And mAllowWrite
+    capabilities.Add "chat", mChat: capabilities.Add "chatDriverVersion", 2
     result.Add "binding", mBindings.DefaultId
     result.Add "configPath", mLaunch.SettingsFile
     capabilities.Add "formulas", False
@@ -283,7 +324,7 @@ Unavailable:
     Set SelectionInfo = result
 End Function
 
-Private Function WriteRange(ByVal parameters As Object) As Object
+Private Function WriteRange(ByVal parameters As Object, Optional ByVal checkOnly As Boolean = False) As Object
     Dim target As Excel.Range, cell As Excel.Range, rows As Object, result As Object
     Dim values As Variant, expected As Variant, spill As Variant, r As Long, c As Long, spillError As Long
     Dim dispatched As Boolean
@@ -330,6 +371,7 @@ Private Function WriteRange(ByVal parameters As Object) As Object
             BridgeFail "CONFLICT", "The range changed after reading. Reload before writing."
         End If
     End If
+    If checkOnly Then Set WriteRange = JsonObject(): Exit Function
     oldEvents = Application.EnableEvents
     Application.EnableEvents = False: changedEvents = True
     dispatched = True
@@ -339,6 +381,7 @@ Private Function WriteRange(ByVal parameters As Object) As Object
     Set result = JsonObject()
     result.Add "sheet", target.Worksheet.Name
     result.Add "address", target.Address(False, False, xlA1)
+    result.Add "revision", RN_CurrentRevision(target)
     result.Add "writtenRows", target.Rows.Count
     result.Add "writtenColumns", target.Columns.Count
     result.Add "verified", True

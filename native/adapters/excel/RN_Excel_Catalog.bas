@@ -22,6 +22,12 @@ Public Const RN_CMD_CHAT_RESULT As Long = 17
 Public Const RN_CMD_CHAT_CLOSE As Long = 18
 Public Const RN_CMD_DETACH As Long = 19
 Public Const RN_CMD_MKDIR As Long = 20
+Public Const RN_CMD_CHAT_STORE As Long = 21
+Public Const RN_CMD_VBA_MODULES As Long = 22
+Public Const RN_CMD_VBA_READ As Long = 23
+Public Const RN_CMD_VBA_WRITE As Long = 24
+Public Const RN_CMD_CHECK_RANGE As Long = 25
+Public Const RN_CMD_CHECK_VBA As Long = 26
 
 Public Function RN_Commands() As Collection
     Dim result As New Collection
@@ -45,5 +51,11 @@ Public Function RN_Commands() As Collection
     RN_AddCommand result, "chat.close", RN_CMD_CHAT_CLOSE, "chat.ui", False, False
     RN_AddCommand result, "resources.detach", RN_CMD_DETACH, "", False, False
     RN_AddCommand result, "files.mkdir", RN_CMD_MKDIR, "files.write", True, False
+    RN_AddCommand result, "chat.storage", RN_CMD_CHAT_STORE, "chat.ui", False, False
+    RN_AddCommand result, "vba.modules", RN_CMD_VBA_MODULES, "vba.read", False, False
+    RN_AddCommand result, "vba.read", RN_CMD_VBA_READ, "vba.read", False, False
+    RN_AddCommand result, "vba.write", RN_CMD_VBA_WRITE, "vba.write", True, False
+    RN_AddCommand result, "excel.checkRangeWrite", RN_CMD_CHECK_RANGE, "excel.write", False, False
+    RN_AddCommand result, "vba.checkWrite", RN_CMD_CHECK_VBA, "vba.write", False, False
     Set RN_Commands = result
 End Function

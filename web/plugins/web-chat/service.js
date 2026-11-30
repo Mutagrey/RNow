@@ -1,68 +1,96 @@
 (function (root, build) {
-  const api = build();
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.RNowChat = api;
-})(globalThis, function () {
+  const api=build();
+  if (typeof module==="object" && module.exports) module.exports=api;
+  else root.RNowChat=api;
+})(globalThis,function () {
   "use strict";
-  const sleep = (ms, signal) => new Promise((done, reject) => {
-    signal.throwIfAborted();
-    const onAbort = () => { clearTimeout(timer); reject(signal.reason); };
-    const timer = setTimeout(() => { signal.removeEventListener("abort", onAbort); done(); }, ms);
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-  function create(client, origin, { interval = 250 } = {}) {
-    const scope = new AbortController();
-    let active, chatId, opening, generation = 0, serial = Promise.resolve();
-    function enqueue(work) { const next = serial.then(work); serial = next.catch(() => {}); return next; }
-    function action(name, value = "", session = "", signal = scope.signal) {
-      return enqueue(async () => {
+  function address(value) {
+    const url=new URL(value);
+    if(url.username || url.password || url.href.length>2048 ||
+      !(url.protocol==="https:" || url.protocol==="http:" && url.hostname==="127.0.0.1" && url.port))
+      throw Error("Укажите HTTPS-адрес сайта или локальный тестовый адрес с портом.");
+    return url.href;
+  }
+  function pause(ms,signal) {
+    return new Promise((resolve,reject)=>{
+      signal.throwIfAborted();
+      const stop=()=>{clearTimeout(timer);reject(signal.reason);};
+      const timer=setTimeout(()=>{signal.removeEventListener("abort",stop);resolve();},ms);
+      signal.addEventListener("abort",stop,{once:true});
+    });
+  }
+  function create(client,value,{interval=300,legacy=false}={}) {
+    const url=address(value),scope=new AbortController();
+    let chatId,opening,queue=Promise.resolve();
+    async function execute(name,value="",session="",signal=scope.signal) {
+      signal.throwIfAborted();
+      if(!chatId)throw Error("Сначала откройте сайт.");
+      const {ticket}=await client.request("chat.action",{action:name,value,session,chatId},{signal});
+      for(let i=0;i<90;i++){
         signal.throwIfAborted();
-        const { ticket } = await client.request("chat.action", { action: name, value, session, chatId });
-        let reply;
-        for (let i = 0; i < 60; i++) {
-          signal.throwIfAborted();
-          reply = await client.request("chat.result", { ticket, chatId });
-          if (!reply.pending) break;
-          await sleep(interval, signal);
+        const r=await client.request("chat.result",{ticket,chatId},{signal});
+        if(!r.pending) {
+          if(!r.value?.ok)throw Object.assign(Error(r.value?.code || "Ошибка внешнего сайта."),{code:r.value?.code});
+          return r.value;
         }
-        signal.throwIfAborted();
-        if (reply.pending) throw Error("Веб-чат не ответил вовремя.");
-        if (!reply.value?.ok) throw Object.assign(Error(reply.value?.code || "CHAT_ERROR"), { code: reply.value?.code });
-        return reply.value;
-      });
+        await pause(interval,signal);
+      }
+      throw Error("Внешний сайт не ответил вовремя.");
     }
-    function cancel() { generation++; active?.abort(); }
-    async function send(text, session, update, caller) {
-      cancel();
-      const mine = generation;
-      const run = active = new AbortController();
-      const signal = AbortSignal.any([scope.signal, run.signal, caller].filter(Boolean));
-      try {
-        const before = await action("snapshot", "", session, signal);
-        if (before.streaming) throw Error("Ответ уже формируется.");
-        const previous = JSON.stringify(before.messages);
-        await action("send", text, session, signal);
-        for (let i = 0; i < 240; i++) {
-          await sleep(interval, signal);
-          const snapshot = await action("snapshot", "", session, signal);
-          if (mine !== generation) throw new DOMException("Отменено", "AbortError");
-          update?.(snapshot);
-          if (!snapshot.streaming && snapshot.messages.at(-1)?.role === "assistant" &&
-              JSON.stringify(snapshot.messages) !== previous) return snapshot.messages.at(-1).text;
+    function action(...args){const next=queue.then(()=>execute(...args));queue=next.catch(()=>{});return next;}
+    async function stage(value,session) {
+      const id=crypto.randomUUID();
+      await action("begin",JSON.stringify({id,length:value.length}),session);
+      for(let offset=0;offset<value.length;){
+        let end=Math.min(value.length,offset+100000),payload;
+        // Bound the encoded control envelope too, including JSON escape expansion.
+        for(;;){
+          if(end<value.length && /[\uD800-\uDBFF]/.test(value[end-1]))end--;
+          payload=JSON.stringify({id,offset,text:value.slice(offset,end)});
+          if(payload.length<=128000)break;
+          end=offset+Math.floor((end-offset)/2);
         }
-        throw Error("Истекло время ожидания ответа.");
-      } finally { if (active === run) active = null; }
+        await action("part",payload,session);offset=end;
+      }
+      return id;
     }
-    return { async open() {
-      scope.signal.throwIfAborted();
-      if (!opening) opening = client.request("chat.open",{origin}).then(reply => { chatId = reply.chatId; }).catch(e => { opening = null; throw e; });
-      await opening;
-    },
-      action, send, cancel,
-      async stop(session) { cancel(); return action("stop", "", session); },
-      async select(id) { cancel(); return action("select", id); },
-      async dispose() { cancel(); scope.abort(); if (opening) await opening.catch(() => {}); if (chatId) { const id = chatId; chatId = null; await client.request("chat.close",{chatId:id}); } }
+    return {action,
+      async open(){if(!opening)opening=client.request("chat.open",legacy?{origin:new URL(url).origin}:{url}).then(r=>{chatId=r.chatId;}).catch(e=>{opening=null;throw e;});await opening;},
+      async submit(prompt,session,replaceRun){
+        const id=await stage(prompt,session);
+        if(replaceRun){
+          await action("edit",replaceRun,session);
+          for(let i=0;i<20;i++){
+            if((await action("state","",session)).ready)break;
+            await pause(interval,scope.signal);
+          }
+        }
+        return action("submit",id,session);
+      },
+      async upload(files,session){
+        const batch=crypto.randomUUID();
+        for(const [index,file] of files.entries()){
+          const id=await stage(file.base64,session);
+          await action("upload",JSON.stringify({id,name:file.filename,type:file.mime,batch,index,total:files.length}),session);
+        }
+      },
+      async capture(session,manual=false){
+        const {id,length,formattedLength}=await action("capture",manual?"manual":"",session);
+        async function read(size,formatted) {
+          if(!Number.isSafeInteger(size)||size<0||size>4*1024*1024)throw Error("Неверный размер ответа.");
+          const parts=[];
+          for(let offset=0;offset<size;){
+            const {text}=await action("read",JSON.stringify({id,offset,formatted}),session);
+            if(typeof text!=="string"||!text.length||offset+text.length>size)throw Error("Неполный ответ.");
+            parts.push(text);offset+=text.length;
+          }
+          return parts.join("");
+        }
+        const raw=await read(length,false);
+        return {raw,...(formattedLength?{formatted:await read(formattedLength,true)}:{})};
+      },
+      async dispose(){scope.abort();if(opening)await opening.catch(()=>{});if(chatId){const id=chatId;chatId=null;await client.request("chat.close",{chatId:id});}}
     };
   }
-  return { create };
+  return {address,create};
 });

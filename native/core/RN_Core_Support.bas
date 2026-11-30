@@ -18,6 +18,8 @@ Public Type RN_HostConfig
     AllowWrite As Boolean
     FilesRead As Boolean
     FilesWrite As Boolean
+    VbaRead As Boolean
+    VbaWrite As Boolean
     ChatAccess As Boolean
 End Type
 

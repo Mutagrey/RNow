@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {"id":"rnow.project","version":"1.0.0","kind":"library","files":[{"path":"plugins/studio/project.js"}]},
+    {"id":"rnow.text-diff","version":"1.0.0","kind":"library","files":[{"path":"ui/text-diff.js"}]}
+  ]
+}

@@ -39,8 +39,10 @@ events = (ROOT / "native/adapters/excel/ThisWorkbook_events.txt").read_text()
 for name in re.findall(r"\bRN_[A-Za-z_]+", events):
     assert any(f"Sub {name}(" in s for s in modules.values()), name
 catalog = read_json("config/bridge.json")
-for op in catalog["operations"]:
-    assert f'Case RN_CMD_{op["handler"]}' in modules["RN_Excel_Bridge"]
+dispatch = modules["RN_Excel_Bridge"].split('Select Case CLng(command.Item("handler"))')[2].split("End Select")[0]
+handlers = {name for line in re.findall(r"^\s*Case (RN_CMD_[^:\n]+)", dispatch, re.M)
+            for name in re.findall(r"RN_CMD_([A-Z_]+)", line)}
+assert handlers == {op["handler"] for op in catalog["operations"]}, handlers
 assert f'const PROTOCOL_VERSION = {catalog["version"]};' in (ROOT / "web/core/bridge.js").read_text()
 matrix = {v["id"]: v["status"] for v in read_json("config/hosts.json")["hosts"]}
 assert set(matrix) == {"excel", "word", "powerpoint", "outlook-classic", "access"}

@@ -2,16 +2,29 @@ Attribute VB_Name = "RN_Core_Chat"
 Option Explicit
 
 ' An independent WebView, profile and window. The site has no host objects or message bridge.
-Private mChatId As String
+Private mChatId As String, mStartUrl As String
 Private mEpoch As Long, mState As String, mOrigin As String, mTicket As String, mAnswer As String
 Private mHwnd As LongPtr, mEnv As LongPtr, mController As LongPtr, mCore As LongPtr, mCore4 As LongPtr
 Private mTokens(NC_CHAT_NAV To NC_CHAT_FRAME) As Currency, mSubscribed(NC_CHAT_NAV To NC_CHAT_FRAME) As Boolean
+Private mDriverVersion As Long
 Private mDriver As String, mWidth As Long, mHeight As Long, mStarted As Double
 Private mScriptPending As Boolean, mFailed As Boolean
 
-Public Function RN_OpenChat(ByVal origin As String) As Object
+Public Function RN_OpenChat(ByVal startUrl As String, Optional ByVal driverVersion As Long = 2) As Object
     Dim handler As LongPtr, result As Object, profile As String, hr As Long, code As Long, message As String
     Dim authority As String, parts As Variant, host As String, port As Long
+    Dim origin As String, boundary As Long, symbol As Variant, pos As Long
+    If Len(startUrl) > 2048 Or InStr(startUrl, "\") > 0 Then RN_ResourceError "INVALID_PARAMS", "Invalid chat URL."
+    For pos = 1 To Len(startUrl)
+        If (AscW(Mid$(startUrl, pos, 1)) And &HFFFF&) < 33 Then RN_ResourceError "INVALID_PARAMS", "Invalid URL character."
+    Next pos
+    boundary = Len(startUrl) + 1
+    For Each symbol In Array("/", "?", "#")
+        pos = InStr(InStr(startUrl, "://") + 3, startUrl, CStr(symbol))
+        If pos > 0 And pos < boundary Then boundary = pos
+    Next symbol
+    origin = Left$(startUrl, boundary - 1)
+    If Len(origin) > 240 Then RN_ResourceError "INVALID_PARAMS", "Chat origin is too long."
     Set result = JsonObject()
     If Left$(origin, 8) = "https://" Then
         authority = Mid$(origin, 9)
@@ -31,10 +44,15 @@ Public Function RN_OpenChat(ByVal origin As String) As Object
     If MsgBox("Allow RNow to operate the chat controls at " & origin & "?", vbYesNo Or vbDefaultButton2, "RNow") <> vbYes Then RN_ResourceError "CANCELLED", "Chat cancelled."
     RN_ChatClose
     On Error GoTo Failed
-    mChatId = RN_NewIdentity(): mOrigin = origin: mState = "opening": mStarted = RN_Ticks()
+    mChatId = RN_NewIdentity(): mOrigin = origin: mStartUrl = startUrl: mState = "opening": mStarted = RN_Ticks()
     NextEpoch
-    mDriver = RN_ReadUtf8File(RN_JoinPath(RN_CONTENT_DIRECTORY(), "plugins\web-chat\site-driver.js"), 65536)
-    profile = RN_JoinPath(RN_USER_DATA_DIRECTORY(), "chat-" & RN_RootKey(origin))
+    mDriverVersion = driverVersion
+    Select Case driverVersion
+        Case 2: mDriver = RN_ReadUtf8File(RN_JoinPath(RN_CONTENT_DIRECTORY(), "plugins\web-chat\site-driver.js"), 65536)
+        Case 1: mDriver = RN_ReadUtf8File(RN_JoinPath(RN_CONTENT_DIRECTORY(), "plugins\web-chat\legacy-driver.js"), 65536)
+        Case Else: RN_ResourceError "PROTOCOL_MISMATCH", "Unsupported chat driver."
+    End Select
+    profile = RN_JoinPath(RN_USER_DATA_DIRECTORY(), "chat-" & Left$(RN_TextHash(origin), 40))
     RN_EnsureFolder profile
     handler = NC_Create(NC_CHAT_ENV, mEpoch, WV_IID_HANDLER_ENV, True)
     hr = NV_CreateEnvironment(RN_BROWSER_EXECUTABLE_FOLDER(), profile, 0, handler)
@@ -72,7 +90,7 @@ Public Sub RN_ChatCallback(ByVal kind As Long, ByVal generation As Long, ByVal a
             NV_AddRef arg2
             If kind = NC_CHAT_ENV Then mEnv = arg2 Else mController = arg2
         Case NC_CHAT_NAV
-            url = RN_ComString(arg2, WV_NAV_START_ARGS_GET_URI, 1024)
+            url = RN_ComString(arg2, WV_NAV_START_ARGS_GET_URI, 8192)
             If Not ChatUrl(url) Then NV_CheckHR NV_Call(arg2, WV_NAV_START_ARGS_PUT_CANCEL, CLng(1)), "Chat origin"
         Case NC_CHAT_FRAME
             NV_CheckHR NV_Call(arg2, WV_NAV_START_ARGS_PUT_CANCEL, CLng(1)), "Chat frames"
@@ -85,7 +103,7 @@ Public Sub RN_ChatCallback(ByVal kind As Long, ByVal generation As Long, ByVal a
         Case NC_CHAT_SCRIPT
             mScriptPending = False
             If CLng(arg1) < 0 Or arg2 = 0 Then GoTo Failed
-            mAnswer = NV_ReadUtf16(arg2, 131072)
+            mAnswer = NV_ReadUtf16(arg2, 786432)
     End Select
     Exit Sub
 Failed:
@@ -126,7 +144,7 @@ Public Sub RN_ChatTick(ByVal owner As LongPtr)
         Listen NC_CHAT_POPUP, mCore, WV_CORE_ADD_NEW_WINDOW, WV_IID_HANDLER_NEW_WINDOW
         Listen NC_CHAT_PERMISSION, mCore, WV_CORE_ADD_PERMISSION, WV_IID_HANDLER_PERMISSION
         Listen NC_CHAT_DOWNLOAD, mCore4, WV_CORE4_ADD_DOWNLOAD, WV_IID_HANDLER_DOWNLOAD
-        url = mOrigin & "/"
+        url = mStartUrl
         NV_CheckHR NV_Call(mCore, WV_CORE_NAVIGATE, CLngPtr(StrPtr(url))), "Navigate chat"
         NV_CheckHR NV_Call(mController, WV_CONTROLLER_PUT_IS_VISIBLE, CLng(1)), "Show chat"
         mState = "ready"
@@ -169,7 +187,7 @@ Public Sub RN_ChatClose()
     If mController <> 0 Then NV_Call mController, WV_CONTROLLER_CLOSE
     NV_Release mCore4: NV_Release mCore: NV_Release mController: NV_Release mEnv
     If NW_ChatIsOpen(mHwnd) Then NW_Destroy mHwnd
-    mChatId = "": mHwnd = 0: mState = "": mTicket = "": mAnswer = "": mOrigin = "": mDriver = ""
+    mChatId = "": mHwnd = 0: mState = "": mTicket = "": mAnswer = "": mOrigin = "": mStartUrl = "": mDriver = ""
     mFailed = False: mScriptPending = False: mWidth = 0: mHeight = 0
 End Sub
 
@@ -178,21 +196,30 @@ Public Function RN_ChatAction(ByVal params As Object) As Object
     Dim handler As LongPtr, hr As Long, key As Variant
     If Len(mState) = 0 Then RN_ResourceError "CLOSED", "Chat window closed."
     If mState <> "ready" Or mCore = 0 Then RN_ResourceError "NOT_READY", "Chat is opening."
-    If mScriptPending Then RN_ResourceError "BUSY", "A chat action is pending."
-    If Not ChatUrl(RN_ComString(mCore, WV_CORE_GET_SOURCE, 1024)) Then RN_ResourceError "NOT_READY", "Waiting for chat origin."
+    If Len(mTicket) > 0 Then RN_ResourceError "BUSY", "Collect the previous chat reply first."
+    If Not ChatUrl(RN_ComString(mCore, WV_CORE_GET_SOURCE, 8192)) Then RN_ResourceError "NOT_READY", "Waiting for chat origin."
     If Not params.Exists("action") Then RN_ResourceError "INVALID_PARAMS", "Missing chat action."
     action = params.Item("action")
-    Select Case action
-        Case "snapshot", "new", "select", "model", "send", "stop"
+    If mDriverVersion = 1 Then
+        Select Case action
+            Case "snapshot", "new", "select", "model", "send", "stop"
+            Case Else: RN_ResourceError "INVALID_PARAMS", "Unknown legacy chat action."
+        End Select
+    Else
+      Select Case action
+        Case "state", "profile", "pick", "picked", "begin", "part", "submit", "capture", "read", "cancelPick"
+        Case "new", "select", "model", "stop", "edit", "upload"
         Case Else: RN_ResourceError "INVALID_PARAMS", "Unknown chat action."
-    End Select
+      End Select
+    End If
     Set request = JsonObject(): request.Add "action", action: request.Add "origin", mOrigin
     For Each key In Array("value", "session")
         value = ""
         If params.Exists(key) Then
             If VarType(params.Item(key)) <> vbString Then RN_ResourceError "INVALID_PARAMS", "Expected chat text."
             value = params.Item(key)
-            If Len(value) > 8000 Then RN_ResourceError "LIMIT_EXCEEDED", "Chat argument too long."
+            If mDriverVersion = 1 And Len(value) > 8000 Then RN_ResourceError "LIMIT_EXCEEDED", "Legacy chat argument too long."
+            If Len(value) > 131072 Then RN_ResourceError "LIMIT_EXCEEDED", "Chat argument too long."
         End If
         request.Add key, value
     Next key

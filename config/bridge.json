@@ -140,6 +140,48 @@
       "permission": "files.write",
       "mutates": true,
       "cancellable": false
+    },
+    {
+      "name": "chat.storage",
+      "handler": "CHAT_STORE",
+      "permission": "chat.ui",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "vba.modules",
+      "handler": "VBA_MODULES",
+      "permission": "vba.read",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "vba.read",
+      "handler": "VBA_READ",
+      "permission": "vba.read",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "vba.write",
+      "handler": "VBA_WRITE",
+      "permission": "vba.write",
+      "mutates": true,
+      "cancellable": false
+    },
+    {
+      "name": "excel.checkRangeWrite",
+      "handler": "CHECK_RANGE",
+      "permission": "excel.write",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "vba.checkWrite",
+      "handler": "CHECK_VBA",
+      "permission": "vba.write",
+      "mutates": false,
+      "cancellable": false
     }
   ]
 }

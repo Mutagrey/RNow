@@ -34,10 +34,10 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
   }
   async function waitFrame(expr) {
     for(let i=0;i<100;i++){
-      try { if(await frameEval(expr))return; } catch(e) { if(!/context|target.*closed|frame.*not found/i.test(e.message))throw e; }
+      try { if(await frameEval(expr))return; } catch(e) { if(!/context|target.*closed|frame.*not found|no frame for given id found|no target with given id/i.test(e.message))throw e; }
       await delay(40);
     }
-    throw Error("Sandbox frame: "+expr+" "+JSON.stringify((await call("Target.getTargets")).targetInfos.map(t=>[t.type,t.url])));
+    throw Error("Sandbox frame: "+expr+" "+await frameEval('JSON.stringify({status:document.querySelector("#status")?.textContent,dialog:document.querySelector("#dialog-title")?.textContent,error:document.querySelector("#dialog-error")?.textContent})'));
   }
   await waitFrame('document.querySelector("h1")?.textContent === "Мой плагин"');
   assert.equal(await frameEval('(()=>{try{return parent.document.body!=null}catch{return false}})()'),false);
@@ -69,91 +69,175 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
   await waitFrame('document.querySelector("#project")?.value === "Мой плагин"');
   console.log("PASS browser / Studio edit, sandbox, persistent drafts and rollback, optimistic IndexedDB, vendor catalog, recursive Studio copy");
 
-  const sim=createSimulator();sim.server.listen(0,"127.0.0.1");await once(sim.server,"listening");
+  // Ordinary Chrome uses its own IndexedDB. An earlier, edited v1 Studio project is kept intact.
+  await evaluate(`(async()=>{const db=RNowProject.openBrowserStore(),value=RNowProject.fresh("Старый чат");value.draft["notes.txt"]="мои изменения";await db.save("Веб-чат",value,"missing");await db.close();})()`);
+  await click("chat");await waitFrame('document.querySelector("#feed button")?.textContent==="Подключить проект"');
+  await frameEval('document.querySelector("#project-add").click()');await waitFrame('!!document.querySelector("#dialog[open] select")');
+  await frameEval(`(()=>{const f=document.querySelector("#dialog-body select");f.value="manual";f.onchange();document.querySelectorAll("#dialog-body input")[1].value="Локальный проект";
+    [...document.querySelectorAll("#dialog-body button")].find(b=>b.textContent==="Подключить").click();})()`);
+  await waitFrame('document.querySelector("#dialog-title").textContent==="Новый чат" && !document.body.hasAttribute("aria-busy")');
+  await frameEval('document.querySelector("#dialog-body input").value="Локальный чат";document.querySelector("#dialog-body button").click()');
+  await waitFrame('document.querySelector("#title").textContent==="Локальный чат" && !document.body.hasAttribute("aria-busy")');
+  await frameEval('document.querySelector("#message").value="черновик на Mac";document.querySelector("#message").dispatchEvent(new Event("input"))');
+  await until(`(async()=>{const db=RNowProject.openBrowserStore("rnow.review.v1");const keys=await db.list();let ok=false;for(const k of keys)if(k.endsWith(".chat.json"))ok=(await db.load(k)).value.draft.text==="черновик на Mac";await db.close();return ok;})()`);
+  await click("chat-source");await until('!document.body.classList.contains("chat-mode") && !document.querySelector("#frame-box iframe")');
+  await click("chat");await waitFrame('document.querySelector("#message").value==="черновик на Mac"');
+  assert(await frameEval('document.querySelector("#message").getBoundingClientRect().width>240 && document.querySelector("main").scrollWidth<=document.querySelector("main").clientWidth'));
+  assert.equal(await evaluate(`(async()=>{const db=RNowProject.openBrowserStore();const r=await db.load("Веб-чат");await db.close();return r.value.draft["notes.txt"];})()`),"мои изменения");
+  console.log("PASS browser / offline local chat, real IndexedDB draft after reopening, preserved edited v1 project");
+  const sim=createSimulator(),other=createSimulator();
+  for(const fixture of [sim,other]){fixture.server.listen(0,"127.0.0.1");await once(fixture.server,"listening");}
   const origin="http://127.0.0.1:"+sim.server.address().port;
+  const alt="http://127.0.0.1:"+other.server.address().port+"/rooms/planning?thread=42";
   const {targetId}=await call("Target.createTarget",{url:"about:blank"});
   const remote=(await call("Target.attachToTarget",{targetId,flatten:true})).sessionId;
-  const site = async expression=>{
-    const r=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true},remote);
-    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
-    return r.result.value;
-  };
+  const site=async expression=>{const r=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true},remote);
+    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   const driver=await fs.readFile(path.join(__dirname,"../../web/plugins/web-chat/site-driver.js"),"utf8");
-  const tickets=new Map(); let serial=0;
-  // Substitute only the Windows control transport. All site actions execute against its real DOM and socket.
+  const tickets=new Map();let serial=0,siteOrigin,opens=0;
   const transport={async request(method,p){
-    if(method==="chat.open"){await call("Page.navigate",{url:p.origin},remote);return {chatId:"fixture"};}
+    if(method==="chat.open"){assert([origin,new URL(alt).origin].includes(new URL(p.url).origin));siteOrigin=new URL(p.url).origin;opens++;await call("Page.navigate",{url:p.url},remote);return {chatId:"fixture"};}
     if(method==="chat.close")return {};
     if(method==="chat.action"){
-      const ticket=String(++serial);tickets.set(ticket,await site("("+driver+")("+JSON.stringify({...p,origin})+")"));return {ticket};
+      const ticket=String(++serial);tickets.set(ticket,await site("("+driver+")("+JSON.stringify({...p,origin:siteOrigin})+")"));return {ticket};
     }
     const value=tickets.get(p.ticket);tickets.delete(p.ticket);return {pending:false,value};
   }};
-  const service=Chat.create(transport,origin,{interval:15});
+  const service=Chat.create(transport,origin,{interval:12});
+  const waitSite=async expr=>{for(let i=0;i<150;i++){if(await site(expr))return;await delay(20);}throw Error("Remote page: "+expr);};
   try{
-    await service.open();
-    for(let i=0;i<100 && !await site('!!document.getElementById("login")');i++)await delay(20);
-    await assert.rejects(service.action("snapshot"),{code:"LOGIN_REQUIRED"});
-    await site('document.getElementById("login").click()');
-    for(let i=0;i<100 && !await site('!!document.querySelector("[data-rnow-chat]")');i++)await delay(20);
-    const first=await service.action("snapshot");await service.action("model","local-large",first.session);
-    let streaming=false;const response=await service.send("реальный WebSocket",first.session,s=>{streaming ||= s.streaming;});
-    assert(streaming);assert.equal(response,"Ответ local-large · реальный WebSocket");
-    await service.action("new");const second=await service.action("snapshot");assert.notEqual(first.session,second.session);
-    const ctl=new AbortController();const pending=service.send("долгий ответ ".repeat(10),second.session,s=>{if(s.streaming)ctl.abort();},ctl.signal);
-    await assert.rejects(pending,{name:"AbortError"});await service.stop(second.session);
-    await service.select(first.session);await delay(160);const after=await service.action("snapshot");
-    assert.equal(after.messages.at(-1).text,response);assert.equal(after.sessions.length,2);
-    await assert.rejects(service.action("send","stale",second.session),{code:"STALE_SESSION"});
-    assert.equal(await site('typeof window.chrome?.webview'),"undefined");
-    // Drive the shipped Studio/chat plugin via its MessagePort with a test-only Office control transport.
-    const name="RNowChatTestRequest", contract=require("../../config/bridge.json");
+    await service.open();await waitSite('!!document.getElementById("login")');
+    const firstProfile={composer:"[data-chat-composer]",send:"[data-chat-send]",user:'[data-chat-message="user"]',assistant:'[data-chat-message="assistant"]',
+      model:"[data-chat-model]",new:"[data-chat-new]",stop:"[data-chat-stop]",busy:"[data-chat-stop]",select:"[data-chat-session]",thread:'[aria-current="true"]'};
+    await service.action("profile",JSON.stringify(firstProfile));
+    assert.equal((await service.action("state")).ready,false);await site('document.getElementById("login").click()');await waitSite('!!document.querySelector("[data-rnow-chat]")');
+    const first=await service.action("state");await service.action("model","local-large",first.session);
+    await service.submit("реальный WebSocket",first.session);await waitSite('document.querySelector("main").dataset.streaming==="false"');
+    assert.equal((await service.capture(first.session)).raw,"Ответ local-large · реальный WebSocket");
+    await service.action("new");const second=await service.action("state");assert.notEqual(first.session,second.session);
+    await service.submit("долгий ответ ".repeat(10),second.session);await service.action("stop","",second.session);
+    await service.action("select",first.sessions[0]);await assert.rejects(service.submit("stale",second.session),{code:"STALE_SESSION"});
+    assert.equal(await site('typeof window.chrome?.webview'),"undefined");await service.dispose();
+    console.log("PASS browser / external WebSocket site, manual login, model, stop and stale conversation");
+
+    const altService=Chat.create(transport,alt,{interval:10});await altService.open();
+    const selectors={composer:"#compose",send:"#submit",assistant:"article.from-model",user:".outbound",busy:"#working",thread:"#conversation",upload:"#attachment",edit:"#revise"};
+    await waitSite('!!document.querySelector("#compose")');await altService.action("profile",JSON.stringify(selectors));
+    const conversation=(await altService.action("state")).session;
+    const long="🙂\nСтрока с пробелами  \n".repeat(7600);
+    await site('window.uploadEvents=0;document.querySelector("#attachment").onchange=()=>window.uploadEvents++');
+    await altService.upload([{filename:"образец.pdf",mime:"application/pdf",base64:Buffer.from("%PDF-1.7\n").toString("base64")},
+      {filename:"имя.txt",mime:"text/plain",base64:Buffer.from("файл🙂").toString("base64")}],conversation);
+    assert.equal(await site("window.uploadEvents"),1);
+    const sent=await altService.submit(long,conversation);await waitSite('document.querySelector("#working").hidden');
+    assert.equal((await altService.capture(conversation)).raw,"  Ответ\n"+long+"\n  ");
+    assert.deepEqual(await site("window.sends[0].files"),["образец.pdf","имя.txt"]);assert.equal(await site("window.sends.length"),1);
+    await site('document.querySelector("article:last-child").innerHTML=\'<pre><code class="language-rnow-review">{"schemaVersion":1,"actions":[],"questions":[]}</code></pre>\'');
+    const rich=await altService.capture(conversation,true);assert.match(rich.formatted,/```rnow-review/);assert.doesNotMatch(rich.raw,/```/);
+    const beforeEdit=await site('document.querySelectorAll(".outbound").length');
+    await assert.rejects(altService.submit("не тот запрос",conversation,"stale-run"),{code:"STALE_SESSION"});
+    await altService.submit("Исправленное сообщение",conversation,sent.run);await waitSite('document.querySelector("#working").hidden');
+    assert.equal(await site('document.querySelectorAll(".outbound").length'),beforeEdit);
+    assert.equal((await altService.capture(conversation)).raw,"  Ответ\nИсправленное сообщение\n  ");
+    await altService.dispose();
+    console.log("PASS browser / second origin, contenteditable, Unicode file upload, chunked prompt and complete raw/rendered code");
+
+    const name="RNowChatTestRequest",contract=require("../../config/bridge.json");
+    const modules={First:"Public Sub One()\n  one = 1\nEnd Sub",Second:"Public Sub Two()\n  two = 2\nEnd Sub",Third:"' third = 3\n"+"\u03B1 ".repeat(6500)};
+    const revisions=Object.fromEntries(Object.keys(modules).map(k=>[k,"r0"])),writes=[];
     await call("Runtime.addBinding",{name});
     bindings.set(name,async ev=>{
       const req=JSON.parse(ev.payload);let response;
-      try {
-        let result;
-        if(req.method==="app.info") result={commands:contract.operations,version:"test",protocolVersion:1,pageId:"page",sessionId:"session",capabilities:{chat:true}};
+      try{
+        const p=req.params;let result;
+        if(req.method==="app.info")result={commands:contract.operations,version:"test",protocolVersion:1,pageId:"page",sessionId:"session",capabilities:{chat:true,vbaRead:true,vbaWrite:true}};
+        else if(req.method==="resources.attach" && p.kind==="workbook")result={id:"bound-book",kind:"workbook",name:"Книга.xlsm",identity:"saved-test-book",write:true};
+        else if(req.method==="vba.modules")result={items:Object.keys(modules).map(name=>({name,type:1}))};
+        else if(req.method==="vba.read"){assert.equal(p.binding,"bound-book");result={text:modules[p.module].slice(p.offset,p.offset+100000),size:modules[p.module].length,revision:revisions[p.module]};}
+        else if(req.method==="vba.checkWrite"){assert.equal(revisions[p.module],p.expectedRevision);result={};}
+        else if(req.method==="vba.write"){assert.equal(p.binding,"bound-book");assert.equal(revisions[p.module],p.expectedRevision);
+          writes.push(p.module);modules[p.module]=modules[p.module].slice(0,p.start)+p.text+modules[p.module].slice(p.start+p.count);result={revision:revisions[p.module]="r"+writes.length};}
         else if(req.method==="resources.list")result={items:[]};
-        else if(req.method.startsWith("files.") || req.method.startsWith("resources.")) result=await byteFixture.command(req.method,req.params);
-        else if(req.method==="chat.open")result=await transport.request("chat.open",{origin});
-        else result=await transport.request(req.method,req.params);
+        else if(req.method==="chat.storage"||req.method.startsWith("files.")||req.method.startsWith("resources."))result=await byteFixture.command(req.method,p);
+        else result=await transport.request(req.method,p);
         response={v:1,id:req.id,ok:true,result};
-      } catch(e){response={v:1,id:req.id,ok:false,error:{code:"TEST_SITE",message:e.message}};}
+      }catch(e){response={v:1,id:req.id,ok:false,error:{code:e.code||"TEST_SITE",message:e.message}};}
       await evaluate("window.RNowChatTestReply?.("+JSON.stringify(response)+")").catch(()=>{});
     });
     const hook=await fs.readFile(path.join(__dirname,"chat-fixture.js"),"utf8");
     const {identifier}=await call("Page.addScriptToEvaluateOnNewDocument",{source:"if (window === top) {"+hook+"}"});
+    const fc=async id=>{await waitFrame('!document.body.hasAttribute("aria-busy")');return frameEval('document.getElementById('+JSON.stringify(id)+').click()');};
+    const fb=async(label,scope="#dialog-body")=>{
+      const expression='[...document.querySelectorAll('+JSON.stringify(scope+" button")+')].find(b=>b.textContent==='+JSON.stringify(label)+')';
+      await waitFrame('!!('+expression+') && !document.body.hasAttribute("aria-busy")');await frameEval(expression+'.click()');
+    };
+    const field=async(label,value)=>{
+      const expression='[...document.querySelectorAll("#dialog-body .field")].find(l=>l.firstChild.textContent==='+JSON.stringify(label)+').querySelector("input,textarea,select")';
+      await waitFrame('!!('+expression+')');await frameEval('(()=>{const f='+expression+';f.value='+JSON.stringify(value)+';f.dispatchEvent(new Event("change",{bubbles:true}));})()');
+    };
+    const dlgTitle=label=>waitFrame('document.querySelector("#dialog[open] #dialog-title")?.textContent==='+JSON.stringify(label));
+    const closed=()=>waitFrame('!document.querySelector("#dialog[open]")');
     await call("Page.navigate",{url:studio});await until('document.getElementById("environment")?.innerText.startsWith("Excel")');
-    await click("chat");await waitFrame('!!document.getElementById("connect")');
-    await frameEval('document.getElementById("connect").click()');
-    await waitFrame('document.getElementById("state")?.textContent.includes("Войдите")');
-    await site('document.getElementById("login").click()');
-    for(let i=0;i<100 && !await site('!!document.querySelector("[data-rnow-chat]")');i++)await delay(20);
-    await frameEval('document.getElementById("refresh").click()');
-    await waitFrame('document.getElementById("sessions")?.options.length===1');
-    await frameEval('document.getElementById("message").value="из плагина";document.getElementById("send").click()');
-    await waitFrame('document.getElementById("history")?.textContent.includes("Ответ local-small · из плагина")');
-    // Use the actual agent panel on a copy of Studio, then inspect the edit in its outer workspace.
-    await evaluate('const picker=document.getElementById("project");picker.value="Моя мастерская";picker.dispatchEvent(new Event("change"))');
-    await until('document.getElementById("project").value==="Моя мастерская"');
-    await click("resources");await until('document.getElementById("panel-body").innerText.includes("draft.edit")');
-    await evaluate('Array.from(document.querySelectorAll("#panel-body label")).find(e=>e.textContent.includes("draft.edit")).querySelector("input").click()');
-    await choose("Задание агенту");await choose("Подключить чат");await until('document.getElementById("dialog-status").textContent.includes("Войдите")');
-    await site('document.getElementById("login").click()');
-    for(let i=0;i<100 && !await site('!!document.querySelector("[data-rnow-chat]")');i++)await delay(20);
-    await evaluate('document.querySelector("#panel-body textarea").value="правка агента"');await choose("Отправить задание");
-    await until('document.querySelector("#panel-body pre")?.textContent.endsWith("}}")');await choose("Применить предложенный вызов");
-    await until('document.getElementById("tree").textContent.includes("answer.txt")');
-    await click("dismiss");await evaluate('Array.from(document.querySelectorAll("#tree button")).find(b=>b.textContent==="answer.txt").click()');
-    assert.equal(await evaluate('document.querySelector(".CodeMirror").CodeMirror.getValue()'),"правка агента");
+    await click("chat");await waitFrame('document.querySelector("#feed button")?.textContent==="Подключить проект"');
+    await fc("project-add");await dlgTitle("Подключить проект");await field("Источник","workbook");await fb("Подключить");
+    await dlgTitle("Новый чат");await field("Название","Разбор книги");await fb("Создать чат");await closed();
+    await fc("context");await dlgTitle("Добавить контекст");await fb("Добавить");await closed();
+    assert.equal(await frameEval('document.querySelectorAll("#chips button").length'),3);
+    await fc("site-settings");await dlgTitle("Внешний сайт");await field("Полный URL",alt);await fb("Открыть сайт");
+    await waitFrame('document.querySelector("#dialog-error").textContent.includes("Войдите")');
+    await waitSite('!!document.querySelector("#compose")');
+    for(const role of ["composer","send","assistant","user","thread"]){
+      await field("Элемент сайта",role);await fb("Указать на сайте");await waitFrame('document.querySelector("#dialog-error").textContent.includes("Щёлкните")');
+      await site('document.querySelector('+JSON.stringify(selectors[role])+').click()');await fb("Получить выбор");
+      await waitFrame('document.querySelector("#dialog-error").textContent.includes("сохранено")');
+    }
+    await fb("Привязать открытый диалог");await closed();
+    const actions=["First","Second","Third"].map((name,i)=>({id:"a"+(i+1),label:name,kind:"replace",target:"T"+(i+1),anchor:["one = 1","two = 2","third = 3"][i],text:"updated = "+(i+1)}));
+    const raw="  Пояснение  \n"+"Данные ".repeat(1100)+"\n```rnow-review\n"+JSON.stringify({schemaVersion:1,actions,questions:[{id:"q",kind:"text",label:"Что проверить?"}]})+"\n```\n ";
+    await site("window.nextReply="+JSON.stringify(raw));
+    await frameEval('document.querySelector("#message").value="Предложите три правки"');await fc("preview");await dlgTitle("Проверить отправку");
+    assert((await frameEval('document.querySelector("#dialog-body pre").textContent')).includes(modules.Third.slice(-11000)));
+    await fb("Отправить один раз");await closed();await waitFrame('!!document.querySelector("#feed .entry .actions button")');
+    await waitSite('window.sends.length===1 && document.querySelector("#working").hidden');
+    await fb("Забрать ответ с сайта","#feed");await fb("Сохранить ответ");await closed();
+    await waitFrame('document.querySelectorAll("[data-action]").length===3');assert.deepEqual(writes,[]);
+    await fb("Применить",'[data-action="a2"]');await waitFrame('document.querySelector(\'[data-action="a2"] small\').textContent.includes("Применено")');
+    assert.deepEqual(writes,["Second"]);assert.match(modules.Second,/updated = 2/);
+    await fb("Исходный ответ","#feed");assert.equal(await frameEval('document.querySelector("#feed .entry section pre").textContent'),raw);
+    await call("Page.navigate",{url:studio});await until('document.getElementById("project")?.options.length>0');await click("chat");
+    await waitFrame('document.querySelectorAll("[data-action]").length===3');
+    assert.equal(await frameEval('document.querySelectorAll("[data-action] .diff").length'),3);
+    assert((await frameEval('document.querySelector(\'[data-action="a2"] small\').textContent')).includes("Применено"));
+    await fb("Исходный ответ","#feed");assert.equal(await frameEval('document.querySelector("#feed .entry section pre").textContent'),raw);
+    assert.equal(await site("window.sends.length"),1);console.log("PASS browser / visual picker, full book context, single send, apply only second of three VBA suggestions, reopen raw reply and receipts (test Office transport)");
+
+    await fb("Предложения","#feed");await frameEval('document.querySelector("textarea[aria-label=\'Что проверить?\']").value="Формы"');await fb("Добавить ответы в следующее сообщение","#feed");
+    await waitFrame('document.querySelector("#message").value.includes("Формы")');
+    for(const [type,label,value] of [["guide"],["capabilities"],["vendor","Библиотека","pdf-lib"],["studio","Проект","Мой плагин"],["plugin","Имя будущего плагина","Новый блокнот"]]){
+      await fc("context");await dlgTitle("Добавить контекст");await field("Что добавить",type);if(label)await field(label,value);await fb("Добавить");await closed();
+    }
+    await fc("site-settings");await field("Полный URL",alt);await fb("Открыть сайт");await waitFrame('document.querySelector("#dialog-error").textContent.includes("Войдите")');
+    await fb("Привязать открытый диалог");await closed();
+    await fc("preview");await dlgTitle("Проверить отправку");
+    const prompt=await frameEval('document.querySelector("#dialog-body pre").textContent');
+    assert.match(prompt,/Новый блокнот/);assert.match(prompt,/RNPlugin.describe/);assert.match(prompt,/pdf-lib@1.17.1/);assert.match(prompt,/my.plugin|Мой плагин/i);
+    const ref=JSON.parse(prompt.split("Контекст\n")[1].split("\n\nСообщение")[0]).find(c=>c.kind==="plugin").target;
+    const files=require("../../web/plugins/studio/project.js").fresh("Новый блокнот","my.notebook").draft;
+    const fixed="Готово\n```rnow-review\n"+JSON.stringify({schemaVersion:1,questions:[],actions:[{id:"make",kind:"plugin.create",label:"Черновик блокнота",target:ref,files}]})+"\n```";
+    await site('window.nextReply="неверный ответ"');await fb("Отправить один раз");await closed();await waitSite('window.sends.length===1 && document.querySelector("#working").hidden');
+    await fb("Забрать ответ с сайта","#feed");await fb("Сохранить ответ");await closed();
+    await fb("Исправить копию","#feed");await field("Текст для повторного разбора",fixed);await fb("Разобрать копию");await closed();
+    await waitFrame('!!document.querySelector("[data-action=make]")');assert.equal(await frameEval('document.querySelectorAll("[data-action=make] strong").length'),Object.keys(files).length);
+    await fb("Применить","[data-action=make]");await waitFrame('document.querySelector("[data-action=make] small").textContent.includes("Применено")');
+    const created=await evaluate('(async()=>{const db=RNowProject.openBrowserStore();const r=await db.load("Новый блокнот");await db.close();return r.value;})()');
+    assert.deepEqual(created.draft,files);assert.equal(created.active,null);
+    await fb("Исходный ответ","#feed .entry:last-child");assert.equal(await frameEval('document.querySelector("#feed .entry:last-child section pre").textContent'),"неверный ответ");
+    console.log("PASS browser / questions, existing plugin, vendor, actual capabilities and authoring guide, local repair, reviewed creation of an inactive Studio draft");
     await call("Page.navigate",{url:base+"/web/diagnostics/stream.html"});await until('typeof document.querySelector("#run")?.onclick === "function"');
     await click("run");await until('/PASS|FAIL/.test(document.querySelector("#result")?.textContent)',45000);
     assert.match(await evaluate('document.getElementById("result").textContent'),/PASS · 32 МиБ/);
     assert.deepEqual(byteFixture.counts,{writes:128,reads:128});
     console.log("PASS browser / 32 MiB diagnostic via 128 binary PUTs and 128 GETs with real Chrome fetch and a test file service");
     await call("Page.removeScriptToEvaluateOnNewDocument",{identifier});bindings.delete(name);
-    console.log("PASS browser / shipped chat plugin and agent proposal applied to a Studio copy through its checked tool");
-    console.log("PASS browser / isolated chat simulator, manual login boundary, real WebSocket streaming, model, history, cancellation and stale session");
-  }finally{await service.dispose();await call("Target.closeTarget",{targetId});sim.close();}
+  }finally{await service.dispose();await call("Target.closeTarget",{targetId});sim.close();other.close();}
 };

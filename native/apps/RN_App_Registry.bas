@@ -19,6 +19,7 @@ Public Sub RN_DescribeApp(ByRef config As RN_HostConfig, ByVal adapterId As Stri
     config.EntryFile = "index.html"
     config.AllowRead = False
     config.AllowWrite = False
+    config.VbaRead = False: config.VbaWrite = False
     config.FilesRead = False: config.FilesWrite = False: config.ChatAccess = False
     manifestFile = RN_JoinPath(config.ContentFolder, "app.json")
     If RN_FileExists(manifestFile) Then
@@ -50,6 +51,8 @@ Public Sub RN_DescribeApp(ByRef config As RN_HostConfig, ByVal adapterId As Stri
                     Case adapterId & ".write": wantsWrite = True
                     Case "files.read": config.FilesRead = RN_ALLOW_READ()
                     Case "files.write": config.FilesWrite = grantWrite And RN_ALLOW_WRITE()
+                    Case "vba.read": config.VbaRead = (config.SourceKind = "bundled") And RN_ALLOW_READ()
+                    Case "vba.write": config.VbaWrite = (config.SourceKind = "bundled") And grantWrite And RN_ALLOW_WRITE()
                     Case "chat.ui": config.ChatAccess = (config.SourceKind = "bundled" Or config.SourceKind = "local")
                     Case Else: Err.Raise 5, , "Unsupported app permission: " & CStr(permission)
                 End Select

@@ -133,12 +133,15 @@ End Sub
 Private Function NormalizeLfEscapes(ByVal text As String) As String
     ' Upstream VBA-JSON decodes \n as CRLF. Preserve LF with equivalent \u000a,
     ' without changing escaped literal backslash+n or any other JSON option.
-    Dim i As Long, start As Long, output As String
+    Dim i As Long, start As Long, pieces() As String, used As Long
+    ReDim pieces(0 To 63)
     i = 1: start = 1
     Do While i < Len(text)
         If Mid$(text, i, 1) = "\" Then
             If Mid$(text, i + 1, 1) = "n" Then
-                output = output & Mid$(text, start, i - start) & "\u000a"
+                If used >= UBound(pieces) Then ReDim Preserve pieces(0 To used * 2)
+                pieces(used) = Mid$(text, start, i - start) & "\u000a"
+                used = used + 1
                 start = i + 2
             End If
             i = i + 2
@@ -146,7 +149,10 @@ Private Function NormalizeLfEscapes(ByVal text As String) As String
             i = i + 1
         End If
     Loop
-    NormalizeLfEscapes = output & Mid$(text, start)
+    If used = 0 Then NormalizeLfEscapes = text: Exit Function
+    ReDim Preserve pieces(0 To used)
+    pieces(used) = Mid$(text, start)
+    NormalizeLfEscapes = Join(pieces, vbNullString)
 End Function
 
 Public Sub JsonFail(ByVal description As String)

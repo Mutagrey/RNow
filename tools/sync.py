@@ -43,7 +43,7 @@ def outputs():
         name, handler, permission = op["name"], op["handler"], op["permission"]
         if (not re.fullmatch(r"[a-z]+\.[a-zA-Z]+", name) or name in names or
                 not re.fullmatch(r"[A-Z_]+", handler) or handler in handlers or
-                permission not in ("", "excel.read", "excel.write", "files.read", "files.write", "chat.ui") or
+                permission not in ("", "excel.read", "excel.write", "files.read", "files.write", "chat.ui", "vba.read", "vba.write") or
                 type(op["mutates"]) is not bool or type(op["cancellable"]) is not bool):
             raise ValueError(f"Invalid operation: {op}")
         names.add(name)
@@ -52,7 +52,10 @@ def outputs():
         additions.append(f'    RN_AddCommand result, "{name}", RN_CMD_{handler}, "{permission}", {op["mutates"]}, {op["cancellable"]}')
     lines += ["", "Public Function RN_Commands() As Collection", "    Dim result As New Collection",
               *additions, "    Set RN_Commands = result", "End Function", ""]
-    return {"web/core/product.json": json.dumps({"version": product_version()}, indent=2) + "\n",
+    platform = {"schemaVersion": 1, "bridge": bridge, "hosts": read_json("config/hosts.json")["hosts"],
+                "pluginManifest": read_json("config/schemas/plugin-v1.json")}
+    return {"web/core/platform-capabilities.json": json.dumps(platform, ensure_ascii=True, indent=2) + "\n",
+            "web/core/product.json": json.dumps({"version": product_version()}, indent=2) + "\n",
             "native/config/RN_Config_Build.bas": build, "native/adapters/excel/RN_Excel_Catalog.bas": "\n".join(lines)}
 
 

@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Другой тестовый сайт</title>
+<body><a id="conversation" href="?thread=test">Планирование</a><div id="timeline">
+<div class="outbound">Предыдущее сообщение</div><article class="from-model">Предыдущий ответ</article></div>
+<div id="compose" contenteditable="true" aria-label="Поле чата"></div><button id="submit">Послать</button>
+<button id="revise">Исправить последний запрос</button><input id="attachment" type="file" multiple><span id="working" hidden>Печатает</span>
+<script>
+const $=id=>document.getElementById(id);
+window.sends=[]; let editing=false;
+$("revise").onclick=()=>{editing=true;$("compose").textContent=document.querySelector(".outbound:last-of-type")?.textContent||"";};
+$("submit").onclick=()=>{
+  const text=$("compose").textContent;
+  window.sends.push({text,files:[...$("attachment").files].map(f=>f.name)});
+  if(editing){[...document.querySelectorAll(".from-model")].at(-1).remove();[...document.querySelectorAll(".outbound")].at(-1).remove();editing=false;}
+  const user=document.createElement("div");user.className="outbound";user.textContent=text;$("timeline").append(user);
+  const reply=document.createElement("article");reply.className="from-model";$("timeline").append(reply);$("working").hidden=false;
+  $("compose").textContent="";
+  setTimeout(()=>{reply.textContent=window.nextReply??("  Ответ\n"+text+"\n  ");$("working").hidden=true;},130);
+};
+</script></body></html>

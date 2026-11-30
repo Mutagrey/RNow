@@ -45,7 +45,9 @@
           "excel.write",
           "draft.read",
           "draft.edit",
-          "chat.ui"
+          "chat.ui",
+          "vba.read",
+          "vba.write"
         ]
       }
     },

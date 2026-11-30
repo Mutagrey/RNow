@@ -27,7 +27,7 @@
         typeof m.id !== "string" || (!/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(m.id) || m.id.length > 64) || !exact.test(m.version) ||
         !own(files, path(m.entry)) || !/\.html?$/i.test(m.entry)) throw Error("Проверьте id, версию и entry в plugin.json.");
     if (!Array.isArray(m.permissions) || new Set(m.permissions).size !== m.permissions.length ||
-        m.permissions.some(p => !["files.read","files.write","excel.read","excel.write","draft.read","draft.edit","chat.ui"].includes(p)))
+        m.permissions.some(p => !["files.read","files.write","excel.read","excel.write","draft.read","draft.edit","chat.ui","vba.read","vba.write"].includes(p)))
       throw Error("Неизвестное или повторное право.");
     if (!record(m.dependencies) || (m.config !== undefined && !record(m.config)) ||
         (m.rules !== undefined && (!Array.isArray(m.rules) || !m.rules.every(v => typeof v === "string" && v.length <= 2000))))
@@ -71,9 +71,9 @@
     return { ...structuredClone(state), active: version };
   }
   function conflict() { return Object.assign(Error("Проект изменён в другом окне. Откройте его заново перед сохранением."), { code: "CONFLICT" }); }
-  function openBrowserStore() {
+  function openBrowserStore(database = "rnow.studio") {
     const ready = new Promise((resolve, reject) => {
-      const req = indexedDB.open("rnow.studio", 1);
+      const req = indexedDB.open(database, 1);
       req.onupgradeneeded = () => req.result.createObjectStore("projects", { keyPath: "key" });
       req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
     });

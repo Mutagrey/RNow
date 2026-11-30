@@ -27,6 +27,7 @@ Public Function RN_CheckNative() As String
     NV_CheckHR hr, "Self-check CoInitializeEx(STA)"
     comInitialized = True
     NW_AssertLayouts
+    NVS_Assert RN_TextHash("") = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "Empty SHA-256 mismatch."
     NVS_Assert RN_TextHash("RNow") = "5d8a231755631e454364ce16227e3c71d029527e5ef940c29248917338001c0a", "SHA-256 / UTF-16LE mismatch."
     NVS_ProbeAggregateArguments
 

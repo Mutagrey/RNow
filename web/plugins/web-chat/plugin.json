@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "rnow.web-chat",
   "name": "Веб-чат",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "entry": "index.html",
-  "permissions": ["chat.ui"],
-  "dependencies": {},
-  "config": { "origin": "http://127.0.0.1:8765" },
+  "permissions": ["chat.ui", "files.read", "files.write", "excel.read", "excel.write", "vba.read", "vba.write", "draft.read", "draft.edit"],
+  "dependencies": {"rnow.project":"1.0.0", "rnow.text-diff":"1.0.0"},
+  "config": {"url": "", "systemPrompt": "Помогите с задачей пользователя, опираясь на выбранные материалы.", "skills": []},
   "rules": []
 }

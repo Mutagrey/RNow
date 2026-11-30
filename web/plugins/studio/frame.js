@@ -36,7 +36,7 @@ window.RNowFrame = (() => {
       const ready = new Promise(resolve => addEventListener("message", function connected(e) {
         if (e.source !== parent || e.data !== ${inline(nonce)} || !e.ports[0]) return;
         removeEventListener("message", connected); port=e.ports[0];
-        port.onmessage = e => { const p=waiting.get(e.data.id); if(!p) return; waiting.delete(e.data.id); e.data.error?p.reject(Error(e.data.error)):p.resolve(e.data.result); };
+        port.onmessage = e => { const p=waiting.get(e.data.id); if(!p) return; waiting.delete(e.data.id); e.data.error?p.reject(Object.assign(Error(e.data.error),{code:e.data.code})):p.resolve(e.data.result); };
         resolve();
       }));
       window.RNPlugin = Object.freeze({ config: ${inline(manifest.config || {})}, rules: ${inline(manifest.rules || [])},
@@ -72,7 +72,7 @@ window.RNowFrame = (() => {
       try {
         const result = name === "describe" ? tools.describe() : await tools.call(name, args, session.signal);
         if (!session.signal.aborted) channel.port1.postMessage({ id, result });
-      } catch (err) { if (!session.signal.aborted) channel.port1.postMessage({ id, error: String(err.message).slice(0, 500) }); }
+      } catch (err) { if (!session.signal.aborted) channel.port1.postMessage({ id, error: String(err.message).slice(0, 500), code:err.code }); }
       finally { pending--; }
     };
     frame.setAttribute("sandbox", "allow-scripts");

@@ -1,6 +1,11 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>Веб-чат</title>
-<style>body{font:15px system-ui;margin:24px;color:#203632}button,select,textarea{font:inherit;padding:6px}textarea{display:block;width:95%;margin:10px 0}pre{white-space:pre-wrap}</style>
-<h1>Веб-чат</h1><button id="connect">Открыть чат</button> <button id="refresh">Обновить</button> <button id="new">Новый чат</button>
-<select id="sessions" aria-label="Сессия"></select> <select id="model" aria-label="Модель"></select>
-<pre id="history"></pre><textarea id="message" aria-label="Сообщение"></textarea><button id="send">Отправить</button> <button id="stop">Остановить</button><p role="status" id="state"></p>
-<script src="panel.js"></script></html>
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Веб-чат · RNow</title><link rel="stylesheet" href="panel.css"></head>
+<body>
+<aside><div class="side-head"><h2>Проекты</h2><button id="project-add" aria-label="Подключить проект" title="Подключить проект">＋</button></div><nav id="tree" aria-label="Проекты и чаты"></nav></aside>
+<main><header><div><small id="project-name"></small><h1 id="title">Веб-чат</h1></div><button id="site-settings" hidden>Внешний сайт</button></header>
+<section id="feed" aria-label="Лента чата"></section>
+<section id="compose" hidden><div id="chips"></div><textarea id="message" rows="3" aria-label="Сообщение" placeholder="Сообщение модели"></textarea><div class="actions"><button id="context">＋ Контекст</button><button id="instructions">Инструкции</button><span class="grow"></span><button id="preview" class="primary">Проверить отправку</button></div></section>
+<output id="status" role="status" aria-live="polite"></output></main>
+<dialog id="dialog"><header><h2 id="dialog-title"></h2><button id="dismiss" aria-label="Закрыть">×</button></header><div id="dialog-body"></div><output id="dialog-error" role="status"></output></dialog>
+<script src="review.js"></script><script src="history.js"></script><script src="panel.js"></script></body></html>

@@ -11,7 +11,7 @@ function render() {
   const s = sessions.get(current); ui.dataset.session = s.id; ui.dataset.streaming = String(!!s.run);
   const nav = ui.querySelector("nav"); nav.replaceChildren();
   for (const item of sessions.values()) {
-    const b = document.createElement("button"); b.dataset.chatSession = item.id; b.textContent = item.name;
+    const b = document.createElement("button"); b.dataset.chatSession = item.id; b.dataset.id=item.id; b.setAttribute("aria-current",String(item.id===current)); b.textContent = item.name;
     b.onclick = () => { current = item.id; render(); }; nav.append(b);
   }
   control("model").value = s.model;
