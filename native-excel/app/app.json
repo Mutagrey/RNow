@@ -1,0 +1,8 @@
+{
+  "id": "workbench",
+  "name": "RN WebShell — Таблицы",
+  "version": "1.1.0",
+  "hostApi": 1,
+  "entry": "index.html",
+  "permissions": ["excel.read", "excel.write"]
+}

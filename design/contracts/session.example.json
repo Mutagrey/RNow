@@ -1,0 +1,16 @@
+{
+  "exampleOnly": true,
+  "schemaVersion": 1,
+  "sessionId": "durable-session-id",
+  "pluginId": "example.selection-summary",
+  "packageVersion": "1.0.0",
+  "workspaceId": "workspace-id",
+  "revision": 1,
+  "state": "idle",
+  "documentHint": {
+    "hostKind": "excel",
+    "title": "Example.xlsx"
+  },
+  "resources": [],
+  "note": "Live COM bindingId, bridge tokens, credentials and cookies do not belong to this durable record."
+}

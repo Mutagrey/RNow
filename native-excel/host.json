@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "webview2": {
+    "loaderX86": "C:\\SET_YOUR_X86_PATH\\WebView2Loader.dll",
+    "loaderX64": "C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance Toolkit\\WebView2Loader.dll",
+    "runtimeFolder": ""
+  },
+  "paths": {
+    "localApps": "%LOCALAPPDATA%\\RNWebShell\\apps",
+    "defaultApp": "workbench",
+    "bundledApp": "app",
+    "documentApp": "webapp",
+    "profiles": "%LOCALAPPDATA%\\RNWebShell\\profiles",
+    "log": "%LOCALAPPDATA%\\RNWebShell\\logs\\native.log"
+  },
+  "window": {
+    "title": "RN Office Platform",
+    "width": 1240,
+    "height": 820,
+    "devTools": false
+  },
+  "permissions": {
+    "allowWrite": true,
+    "allowProjectWrite": false
+  },
+  "initializationTimeoutSeconds": 45
+}

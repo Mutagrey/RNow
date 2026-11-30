@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "id": "platform.llm.contracts",
+      "version": "1.0.0",
+      "kind": "library",
+      "dependencies": {}
+    },
+    {
+      "id": "platform.llm",
+      "version": "1.0.0",
+      "kind": "service",
+      "dependencies": { "platform.llm.contracts": "1.0.0" }
+    },
+    {
+      "id": "example.text-assistant",
+      "version": "1.0.0",
+      "kind": "plugin",
+      "dependencies": { "platform.llm": "1.0.0" }
+    }
+  ]
+}

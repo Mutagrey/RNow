@@ -1,0 +1,46 @@
+Excel host 1.2.0-foundation
+2026-11-30
+
+[abi]
+PASS: 92 VBA ABI constants match the SDK oracle.
+PASS: referenced ABI symbols, direct native-call argument widths/counts, callback signatures/vtables/layout guards, PtrSafe, RECT/tokens, and BOTH x86/x64 compilation branches.
+NOTE: external SDK headers not supplied; checked against recorded SDK facts.
+LIMIT: static declarations only; no Windows/Excel runtime execution performed.
+
+[config]
+Static configuration contract: PASS (16 legacy getters, 7 hard constants).
+Windows VBA compile/run and RN_ConfigSelfCheck have NOT been executed here.
+
+[native_frontend]
+PASS RPC correlates concurrent out-of-order replies; unknown/duplicate IDs are ignored
+PASS RPC error envelopes reject with code and malformed replies do not resolve
+PASS RPC timeout removes only that request and never retries a write
+PASS RPC disposal, absent host and postMessage failures clean pending work
+PASS RPC checks serialized size and cyclic parameters before sending
+PASS Unsolicited host events do not consume a pending reply
+PASS Handshake captures session/page tokens and sends them with versioned requests
+PASS Backpressure bounds pending calls without posting rejected requests
+PASS Wrong protocol, mixed event/reply and oversized replies reject explicitly
+PASS Inspector hooks receive bounded metadata only and observer failures are isolated
+PASS Per-page request budget is enforced and cannot reset ID sequence
+PASS History is bounded, returns copies and ignores completions of evicted rows
+PASS A1 parser normalizes finite rectangles and rejects external/unbounded/oversized ranges
+PASS Table roundtrip preserves scalar types, empty strings, identifiers and Unicode/line breaks
+PASS Table edits preserve formula-looking text and reject unsafe numeric writes
+PASS Matrix validation enforces shape, scalar values, safe integers and Excel text limits
+PASS Read result must match requested address and matrix dimensions
+
+17 frontend behavior tests passed. Native/VBA/Excel execution is not covered.
+
+[native_workbench]
+PASS Connected UI fills actual context, reads/edits/writes and verifies with readback
+PASS Verified write followed by failed read is clearly marked and no duplicate write is sent
+PASS Read-only host disables edits and writes; missing host stays explicitly disconnected
+PASS Navigation, theme, collapse state and selectable diagnostics use actual DOM IDs
+PASS Unsaved editor data is only discarded after explicit confirmation
+PASS Large ranges render at most 288 editors while changes survive row and column paging
+
+6 workbench integration tests passed with substituted DOM/host. CSS rendering and native execution are not covered.
+
+Final config structural gate passed after actionable config error update.
+Windows/VBA/Office: NOT RUN. ConfigSelfCheck PASS 10 / FAIL 0 is expected, not observed here.

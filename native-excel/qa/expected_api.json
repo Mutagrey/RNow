@@ -1,0 +1,1867 @@
+{
+  "format_version": 1,
+  "architecture": "Windows x86 and x64; Excel VBA7; static ABI verification, runtime testing required",
+  "sdk_sources": {
+    "1.0.864.35": {
+      "package_url": "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.864.35/microsoft.web.webview2.1.0.864.35.nupkg",
+      "package_sha256": "542b271732b9d5435c33180eb4d5ea65fcb10aaf39f4d4be5953abe8d4bd1046",
+      "header_zip_path": "build/native/include/WebView2.h",
+      "header_sha256": "11e7d21c40515470ec2d8a1fb2a82240c3b9536cba3b6b587a83cd4b688ca92f"
+    },
+    "1.0.902.49": {
+      "package_url": "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.902.49/microsoft.web.webview2.1.0.902.49.nupkg",
+      "package_sha256": "b483c906b03690267108f4304d456eac0e718131ef994e69aaa5a21532b512c6",
+      "header_zip_path": "build/native/include/WebView2.h",
+      "header_sha256": "b7942ae85d715aa4ca17f42e46e8f328cdd9d5650f2b8937cec7a7f2d78d7dde"
+    }
+  },
+  "interfaces": {
+    "ICoreWebView2Environment": {
+      "sdk": "1.0.864.35",
+      "iid": "b96d755e-0319-4e92-a296-23436f46a1fc",
+      "method_count": 8,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "CreateCoreWebView2Controller": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "HWND parentWindow",
+            "ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *handler"
+          ],
+          "x86_byte_offset": 12
+        },
+        "get_BrowserVersionString": {
+          "slot": 5,
+          "x64_byte_offset": 40,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *versionInfo"
+          ],
+          "x86_byte_offset": 20
+        }
+      }
+    },
+    "ICoreWebView2Controller": {
+      "sdk": "1.0.864.35",
+      "iid": "4d00c0d1-9434-4eb6-8078-8697a560334f",
+      "method_count": 26,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "get_IsVisible": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL *isVisible"
+          ],
+          "x86_byte_offset": 12
+        },
+        "put_IsVisible": {
+          "slot": 4,
+          "x64_byte_offset": 32,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL isVisible"
+          ],
+          "x86_byte_offset": 16
+        },
+        "get_Bounds": {
+          "slot": 5,
+          "x64_byte_offset": 40,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "RECT *bounds"
+          ],
+          "x86_byte_offset": 20
+        },
+        "put_Bounds": {
+          "slot": 6,
+          "x64_byte_offset": 48,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "RECT bounds"
+          ],
+          "x86_byte_offset": 24
+        },
+        "MoveFocus": {
+          "slot": 12,
+          "x64_byte_offset": 96,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "COREWEBVIEW2_MOVE_FOCUS_REASON reason"
+          ],
+          "x86_byte_offset": 48
+        },
+        "NotifyParentWindowPositionChanged": {
+          "slot": 23,
+          "x64_byte_offset": 184,
+          "return": "HRESULT",
+          "parameters_after_this": [],
+          "x86_byte_offset": 92
+        },
+        "Close": {
+          "slot": 24,
+          "x64_byte_offset": 192,
+          "return": "HRESULT",
+          "parameters_after_this": [],
+          "x86_byte_offset": 96
+        },
+        "get_CoreWebView2": {
+          "slot": 25,
+          "x64_byte_offset": 200,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 **coreWebView2"
+          ],
+          "x86_byte_offset": 100
+        }
+      }
+    },
+    "ICoreWebView2": {
+      "sdk": "1.0.864.35",
+      "iid": "76eceacb-0462-4d94-ac83-423a6793775e",
+      "method_count": 61,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "get_Settings": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2Settings **settings"
+          ],
+          "x86_byte_offset": 12
+        },
+        "get_Source": {
+          "slot": 4,
+          "x64_byte_offset": 32,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *uri"
+          ],
+          "x86_byte_offset": 16
+        },
+        "Navigate": {
+          "slot": 5,
+          "x64_byte_offset": 40,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPCWSTR uri"
+          ],
+          "x86_byte_offset": 20
+        },
+        "add_NavigationStarting": {
+          "slot": 7,
+          "x64_byte_offset": 56,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2NavigationStartingEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ],
+          "x86_byte_offset": 28
+        },
+        "remove_NavigationStarting": {
+          "slot": 8,
+          "x64_byte_offset": 64,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ],
+          "x86_byte_offset": 32
+        },
+        "add_NavigationCompleted": {
+          "slot": 15,
+          "x64_byte_offset": 120,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2NavigationCompletedEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ],
+          "x86_byte_offset": 60
+        },
+        "remove_NavigationCompleted": {
+          "slot": 16,
+          "x64_byte_offset": 128,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ],
+          "x86_byte_offset": 64
+        },
+        "add_PermissionRequested": {
+          "slot": 23,
+          "x64_byte_offset": 184,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2PermissionRequestedEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ],
+          "x86_byte_offset": 92
+        },
+        "remove_PermissionRequested": {
+          "slot": 24,
+          "x64_byte_offset": 192,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ],
+          "x86_byte_offset": 96
+        },
+        "add_ProcessFailed": {
+          "slot": 25,
+          "x64_byte_offset": 200,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2ProcessFailedEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ],
+          "x86_byte_offset": 100
+        },
+        "remove_ProcessFailed": {
+          "slot": 26,
+          "x64_byte_offset": 208,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ],
+          "x86_byte_offset": 104
+        },
+        "PostWebMessageAsJson": {
+          "slot": 32,
+          "x64_byte_offset": 256,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPCWSTR webMessageAsJson"
+          ],
+          "x86_byte_offset": 128
+        },
+        "PostWebMessageAsString": {
+          "slot": 33,
+          "x64_byte_offset": 264,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPCWSTR webMessageAsString"
+          ],
+          "x86_byte_offset": 132
+        },
+        "add_WebMessageReceived": {
+          "slot": 34,
+          "x64_byte_offset": 272,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2WebMessageReceivedEventHandler *handler",
+            "EventRegistrationToken *token"
+          ],
+          "x86_byte_offset": 136
+        },
+        "remove_WebMessageReceived": {
+          "slot": 35,
+          "x64_byte_offset": 280,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ],
+          "x86_byte_offset": 140
+        },
+        "Stop": {
+          "slot": 43,
+          "x64_byte_offset": 344,
+          "return": "HRESULT",
+          "parameters_after_this": [],
+          "x86_byte_offset": 172
+        },
+        "add_NewWindowRequested": {
+          "slot": 44,
+          "x64_byte_offset": 352,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2NewWindowRequestedEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ],
+          "x86_byte_offset": 176
+        },
+        "remove_NewWindowRequested": {
+          "slot": 45,
+          "x64_byte_offset": 360,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ],
+          "x86_byte_offset": 180
+        },
+        "add_WindowCloseRequested": {
+          "slot": 59,
+          "x64_byte_offset": 472,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2WindowCloseRequestedEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ],
+          "x86_byte_offset": 236
+        },
+        "remove_WindowCloseRequested": {
+          "slot": 60,
+          "x64_byte_offset": 480,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ],
+          "x86_byte_offset": 240
+        },
+        "add_FrameNavigationStarting": {
+          "slot": 17,
+          "x64_byte_offset": 136,
+          "x86_byte_offset": 68,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2NavigationStartingEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ]
+        },
+        "remove_FrameNavigationStarting": {
+          "slot": 18,
+          "x64_byte_offset": 144,
+          "x86_byte_offset": 72,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ]
+        }
+      }
+    },
+    "ICoreWebView2_3": {
+      "sdk": "1.0.864.35",
+      "iid": "a0d6df20-3b92-416d-aa0c-437a9c727857",
+      "method_count": 73,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "SetVirtualHostNameToFolderMapping": {
+          "slot": 71,
+          "x64_byte_offset": 568,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPCWSTR hostName",
+            "LPCWSTR folderPath",
+            "COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND accessKind"
+          ],
+          "x86_byte_offset": 284
+        },
+        "ClearVirtualHostNameToFolderMapping": {
+          "slot": 72,
+          "x64_byte_offset": 576,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPCWSTR hostName"
+          ],
+          "x86_byte_offset": 288
+        }
+      }
+    },
+    "ICoreWebView2_4": {
+      "sdk": "1.0.902.49",
+      "iid": "20d02d59-6df2-42dc-bd06-f98a694b1302",
+      "method_count": 77,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "add_DownloadStarting": {
+          "slot": 75,
+          "x64_byte_offset": 600,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2DownloadStartingEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ],
+          "x86_byte_offset": 300
+        },
+        "remove_DownloadStarting": {
+          "slot": 76,
+          "x64_byte_offset": 608,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ],
+          "x86_byte_offset": 304
+        }
+      }
+    },
+    "ICoreWebView2Settings": {
+      "sdk": "1.0.864.35",
+      "iid": "e562e4f0-d7fa-43ac-8d71-c05150499f00",
+      "method_count": 21,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "put_IsScriptEnabled": {
+          "slot": 4,
+          "x64_byte_offset": 32,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL isScriptEnabled"
+          ],
+          "x86_byte_offset": 16
+        },
+        "put_IsWebMessageEnabled": {
+          "slot": 6,
+          "x64_byte_offset": 48,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL isWebMessageEnabled"
+          ],
+          "x86_byte_offset": 24
+        },
+        "put_AreDefaultScriptDialogsEnabled": {
+          "slot": 8,
+          "x64_byte_offset": 64,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL areDefaultScriptDialogsEnabled"
+          ],
+          "x86_byte_offset": 32
+        },
+        "put_IsStatusBarEnabled": {
+          "slot": 10,
+          "x64_byte_offset": 80,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL isStatusBarEnabled"
+          ],
+          "x86_byte_offset": 40
+        },
+        "put_AreDevToolsEnabled": {
+          "slot": 12,
+          "x64_byte_offset": 96,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL areDevToolsEnabled"
+          ],
+          "x86_byte_offset": 48
+        },
+        "put_AreDefaultContextMenusEnabled": {
+          "slot": 14,
+          "x64_byte_offset": 112,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL enabled"
+          ],
+          "x86_byte_offset": 56
+        },
+        "put_AreHostObjectsAllowed": {
+          "slot": 16,
+          "x64_byte_offset": 128,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL allowed"
+          ],
+          "x86_byte_offset": 64
+        },
+        "put_IsZoomControlEnabled": {
+          "slot": 18,
+          "x64_byte_offset": 144,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL enabled"
+          ],
+          "x86_byte_offset": 72
+        },
+        "put_IsBuiltInErrorPageEnabled": {
+          "slot": 20,
+          "x64_byte_offset": 160,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL enabled"
+          ],
+          "x86_byte_offset": 80
+        }
+      }
+    },
+    "ICoreWebView2NavigationStartingEventArgs": {
+      "sdk": "1.0.864.35",
+      "iid": "5b495469-e119-438a-9b18-7604f25f2e49",
+      "method_count": 10,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "get_Uri": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *uri"
+          ],
+          "x86_byte_offset": 12
+        },
+        "put_Cancel": {
+          "slot": 8,
+          "x64_byte_offset": 64,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL cancel"
+          ],
+          "x86_byte_offset": 32
+        },
+        "get_NavigationId": {
+          "slot": 9,
+          "x64_byte_offset": 72,
+          "x86_byte_offset": 36,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "UINT64 *navigationId"
+          ]
+        }
+      }
+    },
+    "ICoreWebView2WebMessageReceivedEventArgs": {
+      "sdk": "1.0.864.35",
+      "iid": "0f99a40c-e962-4207-9e92-e3d542eff849",
+      "method_count": 6,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "get_Source": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *source"
+          ],
+          "x86_byte_offset": 12
+        },
+        "get_WebMessageAsJson": {
+          "slot": 4,
+          "x64_byte_offset": 32,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *webMessageAsJson"
+          ],
+          "x86_byte_offset": 16
+        },
+        "TryGetWebMessageAsString": {
+          "slot": 5,
+          "x64_byte_offset": 40,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *webMessageAsString"
+          ],
+          "x86_byte_offset": 20
+        }
+      }
+    },
+    "ICoreWebView2NewWindowRequestedEventArgs": {
+      "sdk": "1.0.864.35",
+      "iid": "34acb11c-fc37-4418-9132-f9c21d1eafb9",
+      "method_count": 11,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "get_Uri": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *uri"
+          ],
+          "x86_byte_offset": 12
+        },
+        "put_Handled": {
+          "slot": 6,
+          "x64_byte_offset": 48,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL handled"
+          ],
+          "x86_byte_offset": 24
+        }
+      }
+    },
+    "ICoreWebView2PermissionRequestedEventArgs": {
+      "sdk": "1.0.864.35",
+      "iid": "973ae2ef-ff18-4894-8fb2-3c758f046810",
+      "method_count": 9,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "get_Uri": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *uri"
+          ],
+          "x86_byte_offset": 12
+        },
+        "put_State": {
+          "slot": 7,
+          "x64_byte_offset": 56,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "COREWEBVIEW2_PERMISSION_STATE state"
+          ],
+          "x86_byte_offset": 28
+        }
+      }
+    },
+    "ICoreWebView2NavigationCompletedEventArgs": {
+      "sdk": "1.0.864.35",
+      "iid": "30d68b7d-20d9-4752-a9ca-ec8448fbb5c1",
+      "method_count": 6,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "get_IsSuccess": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL *isSuccess"
+          ],
+          "x86_byte_offset": 12
+        },
+        "get_WebErrorStatus": {
+          "slot": 4,
+          "x64_byte_offset": 32,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "COREWEBVIEW2_WEB_ERROR_STATUS *webErrorStatus"
+          ],
+          "x86_byte_offset": 16
+        },
+        "get_NavigationId": {
+          "slot": 5,
+          "x64_byte_offset": 40,
+          "x86_byte_offset": 20,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "UINT64 *navigationId"
+          ]
+        }
+      }
+    },
+    "ICoreWebView2DownloadStartingEventArgs": {
+      "sdk": "1.0.902.49",
+      "iid": "e99bbe21-43e9-4544-a732-282764eafa60",
+      "method_count": 11,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "put_Cancel": {
+          "slot": 5,
+          "x64_byte_offset": 40,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL cancel"
+          ],
+          "x86_byte_offset": 20
+        },
+        "put_Handled": {
+          "slot": 9,
+          "x64_byte_offset": 72,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "BOOL handled"
+          ],
+          "x86_byte_offset": 36
+        }
+      }
+    },
+    "ICoreWebView2ProcessFailedEventArgs": {
+      "sdk": "1.0.864.35",
+      "iid": "8155a9a4-1474-4a86-8cae-151b0fa6b8ca",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "get_ProcessFailedKind": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "COREWEBVIEW2_PROCESS_FAILED_KIND *processFailedKind"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "4e8a3389-c9d8-4bd2-b6b5-124fee6cc14d",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "HRESULT errorCode",
+            "ICoreWebView2Environment *createdEnvironment"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2CreateCoreWebView2ControllerCompletedHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "6c4819f3-c9b7-4260-8127-c9f5bde7f68c",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "HRESULT errorCode",
+            "ICoreWebView2Controller *createdController"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2WebMessageReceivedEventHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "57213f19-00e6-49fa-8e07-898ea01ecbd2",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "ICoreWebView2WebMessageReceivedEventArgs *args"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2NavigationStartingEventHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "9adbe429-f36d-432b-9ddc-f8881fbd76e3",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "ICoreWebView2NavigationStartingEventArgs *args"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2NavigationCompletedEventHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "d33a35bf-1c49-4f98-93ab-006e0533fe1c",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "ICoreWebView2NavigationCompletedEventArgs *args"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2NewWindowRequestedEventHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "d4c185fe-c81c-4989-97af-2d3fa7ab5651",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "ICoreWebView2NewWindowRequestedEventArgs *args"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2PermissionRequestedEventHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "15e1c6a3-c72a-4df3-91d7-d097fbec6bfd",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "ICoreWebView2PermissionRequestedEventArgs *args"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2ProcessFailedEventHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "79e0aea4-990b-42d9-aa1d-0fcc2e5bc7f1",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "ICoreWebView2ProcessFailedEventArgs *args"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2DownloadStartingEventHandler": {
+      "sdk": "1.0.902.49",
+      "iid": "efedc989-c396-41ca-83f7-07f845a55724",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "ICoreWebView2DownloadStartingEventArgs *args"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    },
+    "ICoreWebView2WindowCloseRequestedEventHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "5c19e9e0-092f-486b-affa-ca8231913039",
+      "method_count": 4,
+      "methods": {
+        "QueryInterface": {
+          "slot": 0,
+          "x64_byte_offset": 0,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "REFIID riid",
+            "void **ppvObject"
+          ],
+          "x86_byte_offset": 0
+        },
+        "AddRef": {
+          "slot": 1,
+          "x64_byte_offset": 8,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 4
+        },
+        "Release": {
+          "slot": 2,
+          "x64_byte_offset": 16,
+          "return": "ULONG",
+          "parameters_after_this": [],
+          "x86_byte_offset": 8
+        },
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "IUnknown *args"
+          ],
+          "x86_byte_offset": 12
+        }
+      }
+    }
+  },
+  "enums": {
+    "COREWEBVIEW2_PERMISSION_STATE": {
+      "sdk": "1.0.864.35",
+      "values": {
+        "COREWEBVIEW2_PERMISSION_STATE_DEFAULT": 0,
+        "COREWEBVIEW2_PERMISSION_STATE_ALLOW": 1,
+        "COREWEBVIEW2_PERMISSION_STATE_DENY": 2
+      }
+    },
+    "COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND": {
+      "sdk": "1.0.864.35",
+      "values": {
+        "COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY": 0,
+        "COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW": 1,
+        "COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS": 2
+      }
+    },
+    "COREWEBVIEW2_MOVE_FOCUS_REASON": {
+      "sdk": "1.0.864.35",
+      "values": {
+        "COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC": 0,
+        "COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT": 1,
+        "COREWEBVIEW2_MOVE_FOCUS_REASON_PREVIOUS": 2
+      }
+    }
+  },
+  "vba_bindings": {
+    "WV_IID_ENV": {
+      "kind": "iid",
+      "interface": "ICoreWebView2Environment"
+    },
+    "WV_ENV_CREATE_CONTROLLER": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Environment",
+      "method": "CreateCoreWebView2Controller"
+    },
+    "WV_ENV_GET_BROWSER_VERSION": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Environment",
+      "method": "get_BrowserVersionString"
+    },
+    "WV_IID_CONTROLLER": {
+      "kind": "iid",
+      "interface": "ICoreWebView2Controller"
+    },
+    "WV_CONTROLLER_GET_IS_VISIBLE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Controller",
+      "method": "get_IsVisible"
+    },
+    "WV_CONTROLLER_PUT_IS_VISIBLE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Controller",
+      "method": "put_IsVisible"
+    },
+    "WV_CONTROLLER_GET_BOUNDS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Controller",
+      "method": "get_Bounds"
+    },
+    "WV_CONTROLLER_PUT_BOUNDS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Controller",
+      "method": "put_Bounds"
+    },
+    "WV_CONTROLLER_MOVE_FOCUS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Controller",
+      "method": "MoveFocus"
+    },
+    "WV_CONTROLLER_NOTIFY_PARENT_POSITION": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Controller",
+      "method": "NotifyParentWindowPositionChanged"
+    },
+    "WV_CONTROLLER_CLOSE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Controller",
+      "method": "Close"
+    },
+    "WV_CONTROLLER_GET_CORE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Controller",
+      "method": "get_CoreWebView2"
+    },
+    "WV_IID_CORE": {
+      "kind": "iid",
+      "interface": "ICoreWebView2"
+    },
+    "WV_CORE_GET_SETTINGS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "get_Settings"
+    },
+    "WV_CORE_GET_SOURCE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "get_Source"
+    },
+    "WV_CORE_NAVIGATE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "Navigate"
+    },
+    "WV_CORE_ADD_NAV_START": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_NavigationStarting"
+    },
+    "WV_CORE_REMOVE_NAV_START": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_NavigationStarting"
+    },
+    "WV_CORE_ADD_NAV_COMPLETE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_NavigationCompleted"
+    },
+    "WV_CORE_REMOVE_NAV_COMPLETE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_NavigationCompleted"
+    },
+    "WV_CORE_ADD_PERMISSION": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_PermissionRequested"
+    },
+    "WV_CORE_REMOVE_PERMISSION": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_PermissionRequested"
+    },
+    "WV_CORE_ADD_PROCESS_FAILED": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_ProcessFailed"
+    },
+    "WV_CORE_REMOVE_PROCESS_FAILED": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_ProcessFailed"
+    },
+    "WV_CORE_POST_JSON": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "PostWebMessageAsJson"
+    },
+    "WV_CORE_POST_STRING": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "PostWebMessageAsString"
+    },
+    "WV_CORE_ADD_WEB_MESSAGE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_WebMessageReceived"
+    },
+    "WV_CORE_REMOVE_WEB_MESSAGE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_WebMessageReceived"
+    },
+    "WV_CORE_STOP": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "Stop"
+    },
+    "WV_CORE_ADD_NEW_WINDOW": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_NewWindowRequested"
+    },
+    "WV_CORE_REMOVE_NEW_WINDOW": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_NewWindowRequested"
+    },
+    "WV_CORE_ADD_WINDOW_CLOSE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_WindowCloseRequested"
+    },
+    "WV_CORE_REMOVE_WINDOW_CLOSE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_WindowCloseRequested"
+    },
+    "WV_IID_CORE3": {
+      "kind": "iid",
+      "interface": "ICoreWebView2_3"
+    },
+    "WV_CORE3_SET_FOLDER_MAPPING": {
+      "kind": "slot",
+      "interface": "ICoreWebView2_3",
+      "method": "SetVirtualHostNameToFolderMapping"
+    },
+    "WV_CORE3_CLEAR_FOLDER_MAPPING": {
+      "kind": "slot",
+      "interface": "ICoreWebView2_3",
+      "method": "ClearVirtualHostNameToFolderMapping"
+    },
+    "WV_IID_CORE4": {
+      "kind": "iid",
+      "interface": "ICoreWebView2_4"
+    },
+    "WV_CORE4_ADD_DOWNLOAD": {
+      "kind": "slot",
+      "interface": "ICoreWebView2_4",
+      "method": "add_DownloadStarting"
+    },
+    "WV_CORE4_REMOVE_DOWNLOAD": {
+      "kind": "slot",
+      "interface": "ICoreWebView2_4",
+      "method": "remove_DownloadStarting"
+    },
+    "WV_IID_SETTINGS": {
+      "kind": "iid",
+      "interface": "ICoreWebView2Settings"
+    },
+    "WV_SETTINGS_PUT_SCRIPT_ENABLED": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_IsScriptEnabled"
+    },
+    "WV_SETTINGS_PUT_WEB_MESSAGE_ENABLED": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_IsWebMessageEnabled"
+    },
+    "WV_SETTINGS_PUT_DEFAULT_DIALOGS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_AreDefaultScriptDialogsEnabled"
+    },
+    "WV_SETTINGS_PUT_STATUS_BAR": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_IsStatusBarEnabled"
+    },
+    "WV_SETTINGS_PUT_DEVTOOLS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_AreDevToolsEnabled"
+    },
+    "WV_SETTINGS_PUT_CONTEXT_MENUS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_AreDefaultContextMenusEnabled"
+    },
+    "WV_SETTINGS_PUT_HOST_OBJECTS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_AreHostObjectsAllowed"
+    },
+    "WV_SETTINGS_PUT_ZOOM_CONTROL": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_IsZoomControlEnabled"
+    },
+    "WV_SETTINGS_PUT_ERROR_PAGE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Settings",
+      "method": "put_IsBuiltInErrorPageEnabled"
+    },
+    "WV_IID_NAV_START_ARGS": {
+      "kind": "iid",
+      "interface": "ICoreWebView2NavigationStartingEventArgs"
+    },
+    "WV_NAV_START_ARGS_GET_URI": {
+      "kind": "slot",
+      "interface": "ICoreWebView2NavigationStartingEventArgs",
+      "method": "get_Uri"
+    },
+    "WV_NAV_START_ARGS_PUT_CANCEL": {
+      "kind": "slot",
+      "interface": "ICoreWebView2NavigationStartingEventArgs",
+      "method": "put_Cancel"
+    },
+    "WV_IID_WEB_MESSAGE_ARGS": {
+      "kind": "iid",
+      "interface": "ICoreWebView2WebMessageReceivedEventArgs"
+    },
+    "WV_WEB_MESSAGE_ARGS_GET_SOURCE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2WebMessageReceivedEventArgs",
+      "method": "get_Source"
+    },
+    "WV_WEB_MESSAGE_ARGS_GET_JSON": {
+      "kind": "slot",
+      "interface": "ICoreWebView2WebMessageReceivedEventArgs",
+      "method": "get_WebMessageAsJson"
+    },
+    "WV_WEB_MESSAGE_ARGS_GET_STRING": {
+      "kind": "slot",
+      "interface": "ICoreWebView2WebMessageReceivedEventArgs",
+      "method": "TryGetWebMessageAsString"
+    },
+    "WV_IID_NEW_WINDOW_ARGS": {
+      "kind": "iid",
+      "interface": "ICoreWebView2NewWindowRequestedEventArgs"
+    },
+    "WV_NEW_WINDOW_ARGS_GET_URI": {
+      "kind": "slot",
+      "interface": "ICoreWebView2NewWindowRequestedEventArgs",
+      "method": "get_Uri"
+    },
+    "WV_NEW_WINDOW_ARGS_PUT_HANDLED": {
+      "kind": "slot",
+      "interface": "ICoreWebView2NewWindowRequestedEventArgs",
+      "method": "put_Handled"
+    },
+    "WV_IID_PERMISSION_ARGS": {
+      "kind": "iid",
+      "interface": "ICoreWebView2PermissionRequestedEventArgs"
+    },
+    "WV_PERMISSION_ARGS_GET_URI": {
+      "kind": "slot",
+      "interface": "ICoreWebView2PermissionRequestedEventArgs",
+      "method": "get_Uri"
+    },
+    "WV_PERMISSION_ARGS_PUT_STATE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2PermissionRequestedEventArgs",
+      "method": "put_State"
+    },
+    "WV_IID_NAV_COMPLETE_ARGS": {
+      "kind": "iid",
+      "interface": "ICoreWebView2NavigationCompletedEventArgs"
+    },
+    "WV_NAV_COMPLETE_ARGS_GET_SUCCESS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2NavigationCompletedEventArgs",
+      "method": "get_IsSuccess"
+    },
+    "WV_NAV_COMPLETE_ARGS_GET_ERROR_STATUS": {
+      "kind": "slot",
+      "interface": "ICoreWebView2NavigationCompletedEventArgs",
+      "method": "get_WebErrorStatus"
+    },
+    "WV_IID_DOWNLOAD_ARGS": {
+      "kind": "iid",
+      "interface": "ICoreWebView2DownloadStartingEventArgs"
+    },
+    "WV_DOWNLOAD_ARGS_PUT_CANCEL": {
+      "kind": "slot",
+      "interface": "ICoreWebView2DownloadStartingEventArgs",
+      "method": "put_Cancel"
+    },
+    "WV_DOWNLOAD_ARGS_PUT_HANDLED": {
+      "kind": "slot",
+      "interface": "ICoreWebView2DownloadStartingEventArgs",
+      "method": "put_Handled"
+    },
+    "WV_IID_PROCESS_FAILED_ARGS": {
+      "kind": "iid",
+      "interface": "ICoreWebView2ProcessFailedEventArgs"
+    },
+    "WV_PROCESS_FAILED_ARGS_GET_KIND": {
+      "kind": "slot",
+      "interface": "ICoreWebView2ProcessFailedEventArgs",
+      "method": "get_ProcessFailedKind"
+    },
+    "WV_IID_HANDLER_ENV": {
+      "kind": "iid",
+      "interface": "ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler"
+    },
+    "WV_IID_HANDLER_CONTROLLER": {
+      "kind": "iid",
+      "interface": "ICoreWebView2CreateCoreWebView2ControllerCompletedHandler"
+    },
+    "WV_IID_HANDLER_WEB_MESSAGE": {
+      "kind": "iid",
+      "interface": "ICoreWebView2WebMessageReceivedEventHandler"
+    },
+    "WV_IID_HANDLER_NAV_START": {
+      "kind": "iid",
+      "interface": "ICoreWebView2NavigationStartingEventHandler"
+    },
+    "WV_IID_HANDLER_NAV_COMPLETE": {
+      "kind": "iid",
+      "interface": "ICoreWebView2NavigationCompletedEventHandler"
+    },
+    "WV_IID_HANDLER_NEW_WINDOW": {
+      "kind": "iid",
+      "interface": "ICoreWebView2NewWindowRequestedEventHandler"
+    },
+    "WV_IID_HANDLER_PERMISSION": {
+      "kind": "iid",
+      "interface": "ICoreWebView2PermissionRequestedEventHandler"
+    },
+    "WV_IID_HANDLER_PROCESS_FAILED": {
+      "kind": "iid",
+      "interface": "ICoreWebView2ProcessFailedEventHandler"
+    },
+    "WV_IID_HANDLER_DOWNLOAD": {
+      "kind": "iid",
+      "interface": "ICoreWebView2DownloadStartingEventHandler"
+    },
+    "WV_IID_HANDLER_WINDOW_CLOSE": {
+      "kind": "iid",
+      "interface": "ICoreWebView2WindowCloseRequestedEventHandler"
+    },
+    "WV_PERMISSION_DENY": {
+      "kind": "enum",
+      "enum": "COREWEBVIEW2_PERMISSION_STATE",
+      "member": "COREWEBVIEW2_PERMISSION_STATE_DENY"
+    },
+    "WV_RESOURCE_ACCESS_DENY": {
+      "kind": "enum",
+      "enum": "COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND",
+      "member": "COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY"
+    },
+    "WV_MOVE_FOCUS_PROGRAMMATIC": {
+      "kind": "enum",
+      "enum": "COREWEBVIEW2_MOVE_FOCUS_REASON",
+      "member": "COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC"
+    },
+    "WV_IUNKNOWN_QUERY_INTERFACE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "QueryInterface"
+    },
+    "WV_IUNKNOWN_ADD_REF": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "AddRef"
+    },
+    "WV_IUNKNOWN_RELEASE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "Release"
+    },
+    "WV_CALLBACK_INVOKE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler",
+      "method": "Invoke"
+    },
+    "WV_IID_IUNKNOWN": {
+      "kind": "literal",
+      "value": "{00000000-0000-0000-c000-000000000046}",
+      "source": "Windows COM IUnknown IID (Unknwn.h)"
+    },
+    "WV_CORE_ADD_FRAME_NAV_START": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_FrameNavigationStarting"
+    },
+    "WV_CORE_REMOVE_FRAME_NAV_START": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_FrameNavigationStarting"
+    },
+    "WV_NAV_START_ARGS_GET_ID": {
+      "kind": "slot",
+      "interface": "ICoreWebView2NavigationStartingEventArgs",
+      "method": "get_NavigationId"
+    },
+    "WV_NAV_COMPLETE_ARGS_GET_ID": {
+      "kind": "slot",
+      "interface": "ICoreWebView2NavigationCompletedEventArgs",
+      "method": "get_NavigationId"
+    }
+  },
+  "abi_notes": [
+    "Vtable slot zero is QueryInterface. Byte offset is slot multiplied by 8 on x64. These are native COM interfaces, not IDispatch.",
+    "COM HRESULT and Windows BOOL are 32-bit Long. Native pointers and handles are 64-bit LongPtr. EventRegistrationToken is an 8-byte by-value structure.",
+    "Controller.put_Bounds takes a 16-byte RECT by value. Windows x64 ABI passes a pointer to a caller-owned 16-byte-aligned temporary. Passing four Long arguments is incorrect. This lowering is not an x86 implementation.",
+    "Creation completion Invoke has HRESULT errorCode followed by interface pointer. Event Invoke has sender pointer followed by args pointer. All Invoke return HRESULT.",
+    "Core4 and DownloadStarting are absent from SDK1.0.864.35. Their declarations were independently read from SDK1.0.902.49. QueryInterface against the installed browser runtime is the capability test.",
+    "Microsoft SDK headers and binaries are research inputs only; none are bundled with this project.",
+    "Static ABI checks do not validate Excel VBA compilation, DispCallFunc execution, COM callback lifetime, or WebView2 runtime behavior."
+  ],
+  "documentation_urls": [
+    "https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170",
+    "https://learn.microsoft.com/en-us/windows/win32/api/oleauto/nf-oleauto-dispcallfunc",
+    "https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/threading-model"
+  ]
+}

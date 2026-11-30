@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "exampleOnly": true,
+  "locale": "ru",
+  "theme": "system",
+  "packageRoots": [
+    "packages"
+  ],
+  "applicationRoots": [
+    "apps"
+  ],
+  "serviceBindings": {
+    "llm": "platform.llm@1.0.0"
+  },
+  "workspace": {
+    "restoreLastSession": true
+  },
+  "layout": {
+    "navigationVisible": true,
+    "inspectorVisible": true
+  },
+  "updates": {
+    "automatic": false
+  },
+  "note": "This file is a design example. The native Excel bootstrap reads only native-excel/host.json."
+}

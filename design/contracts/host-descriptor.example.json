@@ -1,0 +1,36 @@
+{
+  "exampleOnly": true,
+  "contract": "planned host descriptor; not the current app.info wire shape",
+  "descriptor": {
+    "schemaVersion": 1,
+    "host": {
+      "kind": "excel",
+      "platform": "windows",
+      "adapterVersion": "1.0.0",
+      "architecture": "x64",
+      "windowMode": "modal",
+      "instanceId": "opaque-host-instance"
+    },
+    "bridge": {
+      "sessionId": "opaque-transport-session",
+      "pageEpoch": 1
+    },
+    "context": {
+      "kind": "workbook",
+      "bindingId": "opaque-native-binding",
+      "title": "Example.xlsx",
+      "alive": true
+    },
+    "supportedOperations": [
+      "excel.sheets",
+      "excel.readRange",
+      "excel.writeRange"
+    ],
+    "grantedCapabilities": [
+      "excel.range.read"
+    ],
+    "limits": {
+      "maxCells": 10000
+    }
+  }
+}
