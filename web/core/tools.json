@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "tools": [
+    {
+      "name": "resources.list",
+      "description": "Подключённые ресурсы или содержимое выбранной папки.",
+      "mutates": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 220
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "resources.describe",
+      "description": "Сведения о закреплённом ресурсе.",
+      "mutates": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "binding"
+        ]
+      }
+    },
+    {
+      "name": "resources.read",
+      "description": "Прочитать UTF-8 файл или диапазон ячеек.",
+      "mutates": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "sheet": {
+            "type": "string",
+            "maxLength": 31
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "range"
+            ]
+          }
+        },
+        "required": [
+          "binding",
+          "kind"
+        ]
+      }
+    },
+    {
+      "name": "resources.write",
+      "description": "Записать текст или матрицу при совпадении ревизии.",
+      "mutates": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "sheet": {
+            "type": "string",
+            "maxLength": 31
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "range"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "values": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "array",
+              "maxItems": 10000,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "binding",
+          "kind",
+          "expectedRevision"
+        ]
+      }
+    },
+    {
+      "name": "draft.read",
+      "description": "Прочитать файл текущего черновика.",
+      "mutates": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 220
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "draft.edit",
+      "description": "Предложить изменение в черновике для просмотра пользователем.",
+      "mutates": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 100000
+          }
+        },
+        "required": [
+          "path",
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "xlsx.sheets",
+      "description": "Названия листов выбранного файла XLSX.",
+      "mutates": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 220
+          }
+        },
+        "required": [
+          "binding"
+        ]
+      }
+    },
+    {
+      "name": "pdf.pages",
+      "description": "Число страниц выбранного PDF.",
+      "mutates": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 220
+          }
+        },
+        "required": [
+          "binding"
+        ]
+      }
+    },
+    {
+      "name": "image.describe",
+      "description": "Формат, ширина, высота и размер изображения выбранного файла.",
+      "mutates": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 220
+          }
+        },
+        "required": [
+          "binding"
+        ]
+      }
+    }
+  ]
+}

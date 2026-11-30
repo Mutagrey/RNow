@@ -63,6 +63,19 @@
             "LPWSTR *versionInfo"
           ],
           "x86_byte_offset": 20
+        },
+        "CreateWebResourceResponse": {
+          "slot": 4,
+          "x64_byte_offset": 32,
+          "x86_byte_offset": 16,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "IStream *content",
+            "int statusCode",
+            "LPCWSTR reasonPhrase",
+            "LPCWSTR headers",
+            "ICoreWebView2WebResourceResponse **response"
+          ]
         }
       }
     },
@@ -396,6 +409,45 @@
           "return": "HRESULT",
           "parameters_after_this": [
             "EventRegistrationToken token"
+          ]
+        },
+        "AddWebResourceRequestedFilter": {
+          "slot": 57,
+          "x64_byte_offset": 456,
+          "x86_byte_offset": 228,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "const LPCWSTR uri",
+            "const COREWEBVIEW2_WEB_RESOURCE_CONTEXT resourceContext"
+          ]
+        },
+        "add_WebResourceRequested": {
+          "slot": 55,
+          "x64_byte_offset": 440,
+          "x86_byte_offset": 220,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2WebResourceRequestedEventHandler *eventHandler",
+            "EventRegistrationToken *token"
+          ]
+        },
+        "remove_WebResourceRequested": {
+          "slot": 56,
+          "x64_byte_offset": 448,
+          "x86_byte_offset": 224,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "EventRegistrationToken token"
+          ]
+        },
+        "ExecuteScript": {
+          "slot": 29,
+          "x64_byte_offset": 232,
+          "x86_byte_offset": 116,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPCWSTR javaScript",
+            "ICoreWebView2ExecuteScriptCompletedHandler *handler"
           ]
         }
       }
@@ -1383,6 +1435,99 @@
           "x86_byte_offset": 12
         }
       }
+    },
+    "ICoreWebView2WebResourceRequestedEventArgs": {
+      "sdk": "1.0.864.35",
+      "iid": "453e667f-12c7-49d4-be6d-ddbe7956f57a",
+      "method_count": 8,
+      "methods": {
+        "get_Request": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "x86_byte_offset": 12,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2WebResourceRequest **request"
+          ]
+        },
+        "put_Response": {
+          "slot": 5,
+          "x64_byte_offset": 40,
+          "x86_byte_offset": 20,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2WebResourceResponse *response"
+          ]
+        }
+      }
+    },
+    "ICoreWebView2WebResourceRequest": {
+      "sdk": "1.0.864.35",
+      "iid": "97055cd4-512c-4264-8b5f-e3f446cea6a5",
+      "method_count": 10,
+      "methods": {
+        "get_Uri": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "x86_byte_offset": 12,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *uri"
+          ]
+        },
+        "get_Method": {
+          "slot": 5,
+          "x64_byte_offset": 40,
+          "x86_byte_offset": 20,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "LPWSTR *method"
+          ]
+        },
+        "get_Content": {
+          "slot": 7,
+          "x64_byte_offset": 56,
+          "x86_byte_offset": 28,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "IStream **content"
+          ]
+        }
+      }
+    },
+    "ICoreWebView2WebResourceRequestedEventHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "ab00b74c-15f1-4646-80e8-e76341d25d71",
+      "method_count": 4,
+      "methods": {
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "x86_byte_offset": 12,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "ICoreWebView2 *sender",
+            "ICoreWebView2WebResourceRequestedEventArgs *args"
+          ]
+        }
+      }
+    },
+    "ICoreWebView2ExecuteScriptCompletedHandler": {
+      "sdk": "1.0.864.35",
+      "iid": "49511172-cc67-4bca-9923-137112f4c4cc",
+      "method_count": 4,
+      "methods": {
+        "Invoke": {
+          "slot": 3,
+          "x64_byte_offset": 24,
+          "x86_byte_offset": 12,
+          "return": "HRESULT",
+          "parameters_after_this": [
+            "HRESULT errorCode",
+            "LPCWSTR resultObjectAsJson"
+          ]
+        }
+      }
     }
   },
   "enums": {
@@ -1848,6 +1993,64 @@
       "kind": "slot",
       "interface": "ICoreWebView2NavigationCompletedEventArgs",
       "method": "get_NavigationId"
+    },
+    "WV_CORE_RESOURCE_FILTER": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "AddWebResourceRequestedFilter"
+    },
+    "WV_CORE_ADD_RESOURCE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "add_WebResourceRequested"
+    },
+    "WV_CORE_REMOVE_RESOURCE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "remove_WebResourceRequested"
+    },
+    "WV_CORE_EXECUTE_SCRIPT": {
+      "kind": "slot",
+      "interface": "ICoreWebView2",
+      "method": "ExecuteScript"
+    },
+    "WV_ENV_CREATE_RESPONSE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2Environment",
+      "method": "CreateWebResourceResponse"
+    },
+    "WV_RESOURCE_GET_REQUEST": {
+      "kind": "slot",
+      "interface": "ICoreWebView2WebResourceRequestedEventArgs",
+      "method": "get_Request"
+    },
+    "WV_RESOURCE_PUT_RESPONSE": {
+      "kind": "slot",
+      "interface": "ICoreWebView2WebResourceRequestedEventArgs",
+      "method": "put_Response"
+    },
+    "WV_REQUEST_GET_URI": {
+      "kind": "slot",
+      "interface": "ICoreWebView2WebResourceRequest",
+      "method": "get_Uri"
+    },
+    "WV_REQUEST_GET_METHOD": {
+      "kind": "slot",
+      "interface": "ICoreWebView2WebResourceRequest",
+      "method": "get_Method"
+    },
+    "WV_REQUEST_GET_CONTENT": {
+      "kind": "slot",
+      "interface": "ICoreWebView2WebResourceRequest",
+      "method": "get_Content"
+    },
+    "WV_IID_HANDLER_RESOURCE": {
+      "kind": "iid",
+      "interface": "ICoreWebView2WebResourceRequestedEventHandler"
+    },
+    "WV_IID_HANDLER_SCRIPT": {
+      "kind": "iid",
+      "interface": "ICoreWebView2ExecuteScriptCompletedHandler"
     }
   },
   "abi_notes": [

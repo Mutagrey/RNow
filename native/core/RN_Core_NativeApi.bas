@@ -95,6 +95,8 @@ Private Declare PtrSafe Function NV_FormatMessageW Lib "kernel32.dll" Alias "For
     ByVal languageId As Long, ByVal buffer As LongPtr, ByVal charCount As Long, _
     ByVal arguments As LongPtr) As Long
 
+Private Declare PtrSafe Function NV_StringLength Lib "kernel32" Alias "lstrlenW" (ByVal value As LongPtr) As Long
+
 Private Const NV_LOADER_NAME As String = "WebView2Loader.dll"
 Private Const NV_LOAD_DLL_DIRECTORY As Long = &H100
 Private Const NV_LOAD_SYSTEM32 As Long = &H800
@@ -227,25 +229,18 @@ End Sub
 
 Public Function NV_ReadUtf16(ByVal textPointer As LongPtr, _
                              Optional ByVal maxChars As Long = 32768) As String
-    Dim count As Long, unit As Integer, result As String
+    Dim count As Long, result As String
     NV_RequireVba7
     If textPointer = 0 Then Exit Function
-    If maxChars < 0 Or maxChars > 16777216 Then
-        Err.Raise 5, "RNow.Native", "Invalid UTF-16 character limit."
+    If maxChars < 0 Or maxChars > 16777216 Then Err.Raise 5, "RNow.Native", "Invalid string limit."
+    ' The SDK supplies a valid NUL-terminated LPCWSTR. Scan in Win32, copy at most the configured limit.
+    count = NV_StringLength(textPointer)
+    If count > maxChars Then Err.Raise vbObjectError + 3101, "RNow.Native", "Native string exceeds the configured limit."
+    If count > 0 Then
+        result = String$(count, vbNullChar)
+        NV_CopyMemory ByVal StrPtr(result), ByVal textPointer, CLngPtr(count) * 2
+        NV_ReadUtf16 = result
     End If
-    ' Read one code unit at a time: never copy beyond an observed terminator.
-    For count = 0 To maxChars
-        NV_CopyMemory unit, ByVal (textPointer + CLngPtr(count) * 2), 2
-        If unit = 0 Then
-            If count > 0 Then
-                result = String$(count, vbNullChar)
-                NV_CopyMemory ByVal StrPtr(result), ByVal textPointer, CLngPtr(count) * 2
-            End If
-            NV_ReadUtf16 = result
-            Exit Function
-        End If
-    Next count
-    Err.Raise vbObjectError + 3101, "RNow.Native", "Native UTF-16 text exceeds the configured limit."
 End Function
 
 Public Function NV_HResultText(ByVal hr As Long) As String

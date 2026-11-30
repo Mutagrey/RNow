@@ -13,8 +13,12 @@ Public Type RN_HostConfig
     HostName As String
     Origin As String
     SourceKind As String
+    SettingsFile As String
     AllowRead As Boolean
     AllowWrite As Boolean
+    FilesRead As Boolean
+    FilesWrite As Boolean
+    ChatAccess As Boolean
 End Type
 
 Private Declare PtrSafe Function HS_GetFullPathNameW Lib "kernel32" Alias "GetFullPathNameW" (ByVal source As LongPtr, ByVal capacity As Long, ByVal target As LongPtr, ByVal filePart As LongPtr) As Long

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "rnow.web-chat",
+  "name": "Веб-чат",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "permissions": ["chat.ui"],
+  "dependencies": {},
+  "config": { "origin": "http://127.0.0.1:8765" },
+  "rules": []
+}

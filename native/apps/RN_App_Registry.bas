@@ -19,6 +19,7 @@ Public Sub RN_DescribeApp(ByRef config As RN_HostConfig, ByVal adapterId As Stri
     config.EntryFile = "index.html"
     config.AllowRead = False
     config.AllowWrite = False
+    config.FilesRead = False: config.FilesWrite = False: config.ChatAccess = False
     manifestFile = RN_JoinPath(config.ContentFolder, "app.json")
     If RN_FileExists(manifestFile) Then
         Set manifest = JsonParseRequest(RN_ReadUtf8File(manifestFile, 65536))
@@ -47,11 +48,15 @@ Public Sub RN_DescribeApp(ByRef config As RN_HostConfig, ByVal adapterId As Stri
                 Select Case CStr(permission)
                     Case adapterId & ".read": config.AllowRead = RN_ALLOW_READ()
                     Case adapterId & ".write": wantsWrite = True
+                    Case "files.read": config.FilesRead = RN_ALLOW_READ()
+                    Case "files.write": config.FilesWrite = grantWrite And RN_ALLOW_WRITE()
+                    Case "chat.ui": config.ChatAccess = (config.SourceKind = "bundled" Or config.SourceKind = "local")
                     Case Else: Err.Raise 5, , "Unsupported app permission: " & CStr(permission)
                 End Select
             Next permission
         End If
     End If
+    config.FilesWrite = config.FilesRead And config.FilesWrite
     config.EntryFile = RN_ValidateEntry(config.EntryFile)
     candidate = RN_ExpandPath(Replace(config.EntryFile, "/", "\"), config.ContentFolder)
     If Not RN_PathInside(candidate, config.ContentFolder) Then Err.Raise 5, , "Entry must stay inside app root."

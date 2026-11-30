@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rnow:project-v1",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "draft",
+    "releases",
+    "active"
+  ],
+  "properties": {
+    "formatVersion": {
+      "const": 1
+    },
+    "draft": {
+      "$ref": "#/$defs/files"
+    },
+    "releases": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "required": [
+          "version",
+          "files"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "files": {
+            "$ref": "#/$defs/files"
+          }
+        }
+      }
+    },
+    "active": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "$defs": {
+    "files": {
+      "type": "object",
+      "maxProperties": 160,
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 2097152
+      }
+    }
+  }
+}

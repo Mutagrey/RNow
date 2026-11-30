@@ -11,8 +11,10 @@ const ROOT = path.resolve(__dirname, "../..");
 
 async function main() {
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), "rnow-chrome-"));
+  const byteFixture = require("./byte-fixture.cjs").createBytes(profile);
   const mime = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" };
   const server = http.createServer(async (req, res) => {
+    if (await byteFixture.route(req,res)) return;
     const name = new URL(req.url, "http://localhost").pathname;
     if (!/^\/(web|prototypes)\/[\w./-]+$/.test(name)) { res.writeHead(404).end(); return; }
     try {
@@ -25,7 +27,7 @@ async function main() {
     "--remote-debugging-pipe", "--window-size=1400,960", "--user-data-dir=" + profile, "about:blank"
   ], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
   let session, sequence = 0, buffer = "", stopped = null;
-  const waiting = new Map(), exceptions = [];
+  const waiting = new Map(), exceptions = [], bindings = new Map();
   const exited = new Promise(resolve => browser.once("close", resolve));
   function stop(error) {
     stopped = error;
@@ -42,6 +44,7 @@ async function main() {
       const message = JSON.parse(buffer.slice(0, end));
       buffer = buffer.slice(end + 1);
       if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails);
+      if (message.method === "Runtime.bindingCalled") bindings.get(message.params.name)?.(message.params);
       const task = waiting.get(message.id);
       if (!task) continue;
       waiting.delete(message.id);
@@ -56,7 +59,8 @@ async function main() {
     try {
       return await new Promise((resolve, reject) => {
         timer = setTimeout(() => reject(new Error("Chrome timeout: " + method)), 12000);
-        waiting.set(id, { resolve, reject });
+        const origin = new Error(method + " " + String(params.expression || "").slice(0, 100));
+        waiting.set(id, { resolve, reject: e => { origin.message += " — " + e.message; reject(origin); } });
         browser.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
       });
     } finally { clearTimeout(timer); waiting.delete(id); }
@@ -66,13 +70,14 @@ async function main() {
     if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception?.description || reply.exceptionDetails.text);
     return reply.result.value;
   }
-  async function until(expression) {
-    const deadline = Date.now() + 6000;
+  async function until(expression, timeout = 6000) {
+    const deadline = Date.now() + timeout;
     while (Date.now() < deadline) {
-      if (await evaluate(expression)) return;
+      try { if (await evaluate(expression)) return; }
+      catch (e) { if (!/context.*(?:destroyed|specified id)|execution context/i.test(e.message)) throw e; }
       await delay(40);
     }
-    const detail = await evaluate('({url: location.pathname, status: document.querySelector("#status")?.textContent, error: document.querySelector("#message")?.textContent})');
+    const detail = await evaluate('({url: location.pathname, status: document.querySelector("#status")?.textContent, error: document.querySelector("#message")?.textContent, result:document.querySelector("#result")?.textContent, progress:document.querySelector("progress")?.value})');
     throw new Error("UI timeout: " + expression + " " + JSON.stringify({ detail, exceptions }));
   }
   const sel = id => 'document.getElementById(' + JSON.stringify(id) + ')';
@@ -136,13 +141,15 @@ async function main() {
     await call("Page.navigate", { url: preview });
     await until('document.querySelector("#code-editor")?.value === "Проверка сохранения"');
     await click("command-open"); await until(sel("palette") + ".open");
+    await require("./studio.cjs")({call, evaluate, until, click, base, bindings, byteFixture});
     assert.deepEqual(exceptions, []);
     console.log("PASS browser / prototype edit, reload, command palette");
   } finally {
     browser.kill();
     await exited;
     server.close();
+    await byteFixture.close();
     await fs.rm(profile, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 });
   }
 }
-main().catch(error => { console.error(error.message); process.exitCode = 1; });
+main().catch(error => { console.error(error.stack || error.message); process.exitCode = 1; });

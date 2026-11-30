@@ -89,6 +89,18 @@ Private mInstance As LongPtr
 Private mRegistered As Boolean
 Private mStatus As String
 
+Private mChatWindow As LongPtr
+
+Public Function NW_CreateChat(ByVal owner As LongPtr) As LongPtr
+    If Not mRegistered Or mChatWindow <> 0 Then Err.Raise 5, , "Chat window unavailable."
+    mChatWindow = NW_CreateWindowExW(0, StrPtr(mClassName), StrPtr("RNow - Web chat"), &H12CF0000, 100, 100, 880, 680, owner, 0, mInstance, 0)
+    NW_CreateChat = mChatWindow
+End Function
+
+Public Function NW_ChatIsOpen(ByVal hwnd As LongPtr) As Boolean
+    NW_ChatIsOpen = (hwnd <> 0 And hwnd = mChatWindow)
+End Function
+
 Public Function NW_Create(ByVal owner As LongPtr, ByVal generation As Long) As LongPtr
     Dim wc As NW_WNDCLASSEX, monitor As NW_MONITORINFO
     Dim width As Long, height As Long, x As Long, y As Long, hwnd As LongPtr
@@ -211,6 +223,11 @@ End Sub
 Public Function NW_WndProc(ByVal hwnd As LongPtr, ByVal message As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
     Dim rect As NW_RECT, code As Long, description As String
     On Error GoTo Failed
+    If NW_ChatIsOpen(hwnd) Then
+        If message = &H2 Then mChatWindow = 0
+        NW_WndProc = NW_DefWindowProcW(hwnd, message, wParam, lParam)
+        Exit Function
+    End If
     Select Case message
         Case &H10 ' WM_CLOSE
             HostRequestClose

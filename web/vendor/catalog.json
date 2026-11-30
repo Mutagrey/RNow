@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "donorCommit": "8643844a34d99967c566a0e5d7124586041f29cd",
+  "packages": [
+    {
+      "id": "codemirror",
+      "version": "5.65.16",
+      "license": "MIT",
+      "browserRuntimeDependencies": [],
+      "download": "https://registry.npmjs.org/codemirror/-/codemirror-5.65.16.tgz",
+      "files": [
+        {
+          "path": "vendor/codemirror/codemirror.min.css",
+          "donor": "web/css/vendor/codemirror/codemirror.min.css",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css",
+          "sha256": "11077112ab6955d29fe41085c62365c7d4a2f00a570c7475e2aec2a8cbc85fc4",
+          "upstreamSha256": "11077112ab6955d29fe41085c62365c7d4a2f00a570c7475e2aec2a8cbc85fc4"
+        },
+        {
+          "path": "vendor/codemirror/addon/hint/show-hint.min.css",
+          "donor": "web/css/vendor/codemirror/addon/hint/show-hint.min.css",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css",
+          "sha256": "f6fbd102ae7fabc501b8e1618bc935d05dae8c8d82a89cf1cc89ac2db0dbcf69",
+          "upstreamSha256": "f6fbd102ae7fabc501b8e1618bc935d05dae8c8d82a89cf1cc89ac2db0dbcf69"
+        },
+        {
+          "path": "vendor/codemirror/addon/edit/closebrackets.min.js",
+          "donor": "web/js/vendor/codemirror/addon/edit/closebrackets.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js",
+          "sha256": "df4a87dd3b175b509468755b74d06f0e82ff56f213f341f776c26ff0f0d27b37",
+          "upstreamSha256": "df4a87dd3b175b509468755b74d06f0e82ff56f213f341f776c26ff0f0d27b37"
+        },
+        {
+          "path": "vendor/codemirror/addon/edit/matchbrackets.min.js",
+          "donor": "web/js/vendor/codemirror/addon/edit/matchbrackets.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js",
+          "sha256": "f359c5f395a2a08191557d40b61ef8c3893803da9019171cc44b8d9c8c7d4a3a",
+          "upstreamSha256": "f359c5f395a2a08191557d40b61ef8c3893803da9019171cc44b8d9c8c7d4a3a"
+        },
+        {
+          "path": "vendor/codemirror/addon/hint/show-hint.min.js",
+          "donor": "web/js/vendor/codemirror/addon/hint/show-hint.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js",
+          "sha256": "9b8e07b45c581e8fbfb95d1f442b7a2d1946bd40451a8250f7fe332a7d8218e6",
+          "upstreamSha256": "9b8e07b45c581e8fbfb95d1f442b7a2d1946bd40451a8250f7fe332a7d8218e6"
+        },
+        {
+          "path": "vendor/codemirror/addon/selection/active-line.min.js",
+          "donor": "web/js/vendor/codemirror/addon/selection/active-line.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js",
+          "sha256": "bbca0b4ba03a94163a1eaa604b45ef038c12d8572b7cc16a41dd287b40cc998c",
+          "upstreamSha256": "bbca0b4ba03a94163a1eaa604b45ef038c12d8572b7cc16a41dd287b40cc998c"
+        },
+        {
+          "path": "vendor/codemirror/codemirror.min.js",
+          "donor": "web/js/vendor/codemirror/codemirror.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js",
+          "sha256": "f102bb61fb2ac45c3a611847edd9948faad0ab22a83a2dfa9974be5031079b15",
+          "upstreamSha256": "f102bb61fb2ac45c3a611847edd9948faad0ab22a83a2dfa9974be5031079b15"
+        },
+        {
+          "path": "vendor/codemirror/mode/css/css.min.js",
+          "donor": "web/js/vendor/codemirror/mode/css/css.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js",
+          "sha256": "ee0ce00f346a6d7e345a74ab32f2cc600e8b7df878b28715d7d52192fa274eee",
+          "upstreamSha256": "ee0ce00f346a6d7e345a74ab32f2cc600e8b7df878b28715d7d52192fa274eee"
+        },
+        {
+          "path": "vendor/codemirror/mode/htmlmixed/htmlmixed.min.js",
+          "donor": "web/js/vendor/codemirror/mode/htmlmixed/htmlmixed.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js",
+          "sha256": "506e12c1fc68437c2f5d45b2d7c8cd341f231ad94c5126667c0272bfe6359e6a",
+          "upstreamSha256": "506e12c1fc68437c2f5d45b2d7c8cd341f231ad94c5126667c0272bfe6359e6a"
+        },
+        {
+          "path": "vendor/codemirror/mode/xml/xml.min.js",
+          "donor": "web/js/vendor/codemirror/mode/xml/xml.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js",
+          "sha256": "1403f6fc04264c38e933891710636ed07761898aa764de95a39a832d433cbe66",
+          "upstreamSha256": "1403f6fc04264c38e933891710636ed07761898aa764de95a39a832d433cbe66"
+        },
+        {
+          "path": "vendor/codemirror/mode/javascript/javascript.min.js",
+          "donor": "web/js/vendor/codemirror/mode/javascript/javascript.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js",
+          "sha256": "99b46f351b4b1ce8a14cdf04fe4235ecb429b5b7b986867034a7dc195a710a58",
+          "upstreamSha256": "99b46f351b4b1ce8a14cdf04fe4235ecb429b5b7b986867034a7dc195a710a58"
+        },
+        {
+          "path": "vendor/codemirror/mode/markdown/markdown.min.js",
+          "donor": "web/js/vendor/codemirror/mode/markdown/markdown.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js",
+          "sha256": "6d31310a4719d151d198b604864fa7cb7dcaa5013888863585e06d7c7085f3d8",
+          "upstreamSha256": "6d31310a4719d151d198b604864fa7cb7dcaa5013888863585e06d7c7085f3d8"
+        },
+        {
+          "path": "vendor/codemirror/mode/vb/vb.min.js",
+          "donor": "web/js/vendor/codemirror/mode/vb/vb.min.js",
+          "url": "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/vb/vb.min.js",
+          "sha256": "89b6b67e864d6b532c11cb1eaab77f832c94ef34330d4b21526ae073bdc964b6",
+          "upstreamSha256": "89b6b67e864d6b532c11cb1eaab77f832c94ef34330d4b21526ae073bdc964b6"
+        }
+      ],
+      "licenseFile": "vendor/codemirror/LICENSE",
+      "licenseSha256": "168a4becc968f5001e2ee2e0291b6e4daabafc1894a11ade1e11d56e96096e07"
+    },
+    {
+      "id": "sheetjs",
+      "version": "0.20.3",
+      "license": "Apache-2.0",
+      "browserRuntimeDependencies": [],
+      "download": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+      "files": [
+        {
+          "path": "vendor/sheetjs/xlsx.full.min.js",
+          "donor": "web/js/vendor/sheetjs.source.js",
+          "url": "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
+          "sha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41",
+          "upstreamSha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41"
+        }
+      ],
+      "licenseFile": "vendor/sheetjs/LICENSE",
+      "licenseSha256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64"
+    },
+    {
+      "id": "pdf-lib",
+      "version": "1.17.1",
+      "license": "MIT",
+      "browserRuntimeDependencies": [],
+      "download": "https://registry.npmjs.org/pdf-lib/-/pdf-lib-1.17.1.tgz",
+      "files": [
+        {
+          "path": "vendor/pdf-lib/pdf-lib.min.js",
+          "donor": "web/js/vendor/pdf-lib.source.js",
+          "url": "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+          "sha256": "edf01e3eaf21153b0643675006d0045cdbb9670a683afc18c1213a1a7269e04b",
+          "upstreamSha256": "0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f"
+        }
+      ],
+      "licenseFile": "vendor/pdf-lib/LICENSE.md",
+      "licenseSha256": "f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb"
+    }
+  ]
+}

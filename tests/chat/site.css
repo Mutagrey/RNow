@@ -1,0 +1,1 @@
+body{margin:24px;color:#234335;font:16px system-ui}main{display:grid;grid-template-columns:180px 1fr;gap:24px}[hidden]{display:none}nav,section{display:grid;align-content:start;gap:8px}button,textarea,select{padding:7px;font:inherit}#messages{min-height:8em}aside{border-right:1px solid #cddbd1;padding-right:12px}

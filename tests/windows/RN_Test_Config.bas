@@ -12,6 +12,7 @@ End Sub
 
 Public Function RN_CheckConfig() As String
     Dim passed As Long, failed As Long, temporaryDirectory As String, configurationFile As String
+    Dim userDir As String, activeFile As String, resolved As String
     Dim baseline As String, root As Object, section As Object, cleanupAllowed As Boolean
     On Error GoTo Failed
     mPhase = "host closed": mFailure = vbNullString
@@ -28,6 +29,25 @@ Public Function RN_CheckConfig() As String
     CheckResult RN_WINDOW_TITLE() = "Config snapshot A" And RN_WINDOW_WIDTH() = 1240 And _
         RN_WINDOW_HEIGHT() = 820 And RN_ALLOW_WRITE() And Not RN_ALLOW_PROJECT_WRITE() And _
         Not RN_ENABLE_DEVTOOLS() And RN_INITIALIZATION_TIMEOUT_SECONDS() = 45, passed, failed
+
+    mPhase = "first-run migration"
+    userDir = RN_JoinPath(temporaryDirectory, "user")
+    activeFile = RN_JoinPath(userDir, "host.json")
+    resolved = RN_CONTENT_DIRECTORY()
+    RN_BootstrapSettings temporaryDirectory, userDir
+    CheckResult RN_SettingsSource() = activeFile And RN_CONTENT_DIRECTORY() = resolved, passed, failed
+    WriteTestConfiguration configurationFile, "{}"
+    RN_BootstrapSettings temporaryDirectory, userDir
+    CheckResult RN_WINDOW_TITLE() = "Config snapshot A", passed, failed
+    WriteTestConfiguration activeFile, "{}"
+    On Error Resume Next
+    RN_BootstrapSettings temporaryDirectory, userDir
+    Dim rejected As Boolean
+    rejected = (Err.Number <> 0): Err.Clear
+    On Error GoTo Failed
+    CheckResult rejected And RN_ReadUtf8File(activeFile, 65536) = ("{}" & vbCrLf), passed, failed
+    Kill activeFile: RmDir userDir
+    WriteTestConfiguration configurationFile, baseline: RN_SettingsLoad temporaryDirectory
 
     mPhase = "reject unsupported schema"
     Set root = JsonParseRequest(baseline)
@@ -109,6 +129,12 @@ Cleanup:
         End If
     End If
     Err.Clear
+    If Len(activeFile) > 0 Then
+        If RN_FileExists(activeFile) Then Kill activeFile
+    End If
+    If Len(userDir) > 0 Then
+        If RN_FolderExists(userDir) Then RmDir userDir
+    End If
     If Len(temporaryDirectory) > 0 Then
         If RN_FolderExists(temporaryDirectory) Then RmDir temporaryDirectory
         If Err.Number <> 0 Then

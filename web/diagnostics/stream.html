@@ -1,0 +1,5 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'">
+<title>RNow · Проверка потока</title><style>body{max-width:46rem;margin:3rem auto;padding:0 1rem;color:#193c2c;font:20px/1.5 system-ui}button{font:inherit;padding:.4rem}pre{white-space:pre-wrap}progress{width:100%}</style>
+<h1>Проверка потока WebView2</h1><p>Выберите временную папку. Проверка создаст в ней отдельный файл размером 32 МиБ и сверит каждый прочитанный байт.</p><button id="run" disabled>Выбрать папку и проверить</button> <button id="cancel" disabled>Отменить</button><p><progress id="progress" value="0" max="256"></progress></p><pre id="result" role="status">NOT RUN</pre>
+<script src="../core/bridge.js"></script><script src="../core/resources.js"></script><script src="stream.js"></script></html>

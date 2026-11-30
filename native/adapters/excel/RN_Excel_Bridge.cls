@@ -12,7 +12,10 @@ Implements RN_Core_BridgePort
 
 ' Executed by the deferred host queue on Excel's UI thread, never COM Invoke.
 ' Every request is bound to one workbook, host session and page generation.
-Private mBook As Excel.Workbook
+Private mBook As Excel.Workbook, mAnchor As Excel.Workbook
+Private mBindings As RN_Excel_Resources
+Private mLaunch As RN_HostConfig
+Private mFilesRead As Boolean, mFilesWrite As Boolean, mChat As Boolean
 Private mBusy As Boolean
 Private mSessionId As String, mPageId As String
 Private mAppId As String, mAppName As String, mAppRoot As String, mSourceKind As String
@@ -22,7 +25,9 @@ Private mSeen As Object
 
 Friend Sub Initialize(ByVal book As Excel.Workbook, ByRef config As RN_HostConfig)
     If book Is Nothing Then Err.Raise 5, "RN_Excel_Bridge", "A workbook is required."
-    Set mBook = book
+    Set mBook = book: Set mAnchor = book
+    mLaunch = config
+    mFilesRead = config.FilesRead: mFilesWrite = config.FilesWrite: mChat = config.ChatAccess
     mBusy = False
     mSessionId = RN_NewIdentity()
     mAppId = config.AppId: mAppName = config.AppName
@@ -36,9 +41,16 @@ Public Sub BeginDocument()
     If mBusy Then Err.Raise 5, "RN_Excel_Bridge", "Cannot rotate the page during a request."
     mPageId = RN_NewIdentity()
     Set mSeen = JsonObject()
+    Set mBindings = New RN_Excel_Resources
+    mBindings.Initialize mAnchor, mLaunch
+    RN_DataReset mPageId
+    RN_ChatClose
 End Sub
 
 Public Sub Detach()
+    RN_DataReset ""
+    RN_ChatClose
+    Set mBindings = Nothing: Set mAnchor = Nothing
     Set mBook = Nothing
     Set mSeen = Nothing
     mSessionId = vbNullString: mPageId = vbNullString
@@ -67,13 +79,25 @@ Public Function Handle(ByVal requestJson As String) As String
     End If
     Set command = RN_FindCommand(method)
     If command Is Nothing Then BridgeFail "METHOD_NOT_FOUND", "Unknown method: " & method
-    CheckAccess
+    If mBindings Is Nothing Then BridgeFail "CLOSED", "Bridge closed."
+    Set mBook = mAnchor
     ' Native authority is attached to each implementation. Descriptors are discovery metadata.
     Select Case CLng(command.Item("handler"))
         Case RN_CMD_SHEETS, RN_CMD_SELECTION, RN_CMD_READ
             If Not mAllowRead Then BridgeFail "READ_DISABLED", "Excel read access was not granted."
+            Set mBook = mBindings.BookFor(TargetBook(parameters), False)
         Case RN_CMD_WRITE
             If Not mAllowWrite Then BridgeFail "WRITE_DISABLED", "Excel write access was not granted."
+            Set mBook = mBindings.BookFor(TargetBook(parameters), True)
+        Case RN_CMD_FILES, RN_CMD_OPEN_READ, RN_CMD_CLOSE_FILE
+            If Not mFilesRead Then BridgeFail "READ_DISABLED", "File read denied."
+        Case RN_CMD_OPEN_WRITE, RN_CMD_COMMIT, RN_CMD_MKDIR
+            If Not mFilesWrite Then BridgeFail "WRITE_DISABLED", "File write denied."
+        Case RN_CMD_CHAT_OPEN, RN_CMD_CHAT_ACTION, RN_CMD_CHAT_RESULT, RN_CMD_CHAT_CLOSE
+            If Not mChat Then BridgeFail "ACCESS_DENIED", "Web chat access denied."
+            If method <> "chat.open" Then RN_CheckChat RequireString(parameters, "chatId", 64)
+        Case RN_CMD_ATTACH, RN_CMD_LIST, RN_CMD_DESCRIBE, RN_CMD_DETACH
+            ' The binding checks its resource type and grant.
         Case RN_CMD_INFO, RN_CMD_COMMANDS
             ' Available for all local apps. AppInfo redacts the document without a read grant.
         Case Else
@@ -85,6 +109,28 @@ Public Function Handle(ByVal requestJson As String) As String
     ' with the same ID. Keep IDs until page rotation; never evict just writes.
     mSeen.Add id, True
     Select Case CLng(command.Item("handler"))
+        Case RN_CMD_ATTACH
+            Set result = mBindings.Attach(RequireString(parameters, "kind", 16), RequireString(parameters, "access", 8), OptionalText(parameters, "name", 255))
+        Case RN_CMD_DETACH
+            mBindings.RemoveBinding RequireString(parameters, "binding", 64)
+            Set result = JsonObject()
+        Case RN_CMD_LIST: Set result = mBindings.Listing()
+        Case RN_CMD_DESCRIBE: Set result = mBindings.Describe(RequireString(parameters, "binding", 64))
+        Case RN_CMD_FILES: Set result = mBindings.ListFiles(RequireString(parameters, "binding", 64), OptionalText(parameters, "path", 220))
+        Case RN_CMD_MKDIR
+            RN_MakeDirectory mBindings.FilePath(RequireString(parameters, "binding", 64), RequireString(parameters, "path", 220), True, True)
+            Set result = JsonObject()
+        Case RN_CMD_OPEN_READ: Set result = RN_OpenLease(RequireString(parameters, "binding", 64), RequestPath(parameters, False), False, "", 0)
+        Case RN_CMD_OPEN_WRITE
+            Set result = RN_OpenLease(RequireString(parameters, "binding", 64), RequestPath(parameters, True), True, RequireString(parameters, "expectedRevision", 128), ByteSize(parameters))
+        Case RN_CMD_COMMIT
+            Set result = RN_FinishLease(RequireString(parameters, "lease", 64), True)
+            mutationDone = True
+        Case RN_CMD_CLOSE_FILE: Set result = RN_FinishLease(RequireString(parameters, "lease", 64), False)
+        Case RN_CMD_CHAT_OPEN: Set result = RN_OpenChat(RequireString(parameters, "origin", 240))
+        Case RN_CMD_CHAT_ACTION: Set result = RN_ChatAction(parameters)
+        Case RN_CMD_CHAT_RESULT: Set result = RN_ChatResult(RequireString(parameters, "ticket", 64))
+        Case RN_CMD_CHAT_CLOSE: RN_ChatClose: Set result = JsonObject()
         Case RN_CMD_INFO: Set result = AppInfo()
         Case RN_CMD_COMMANDS
             Set result = JsonObject()
@@ -128,6 +174,33 @@ Failed:
     End If
 End Function
 
+Private Function OptionalText(ByVal fields As Object, ByVal key As String, ByVal limit As Long) As String
+    If Not fields.Exists(key) Then Exit Function
+    If VarType(fields.Item(key)) = vbString Then
+        If Len(fields.Item(key)) = 0 Then Exit Function
+    End If
+    OptionalText = RequireString(fields, key, limit)
+End Function
+
+Private Function TargetBook(ByVal fields As Object) As String
+    If fields.Exists("binding") Then TargetBook = RequireString(fields, "binding", 64) Else TargetBook = mBindings.DefaultId
+End Function
+
+Private Function RequestPath(ByVal fields As Object, ByVal writing As Boolean) As String
+    RequestPath = mBindings.FilePath(RequireString(fields, "binding", 64), OptionalText(fields, "path", 220), writing)
+End Function
+
+Private Function ByteSize(ByVal fields As Object) As Long
+    Dim n As Double
+    If Not fields.Exists("size") Then BridgeFail "INVALID_PARAMS", "Missing byte size."
+    Select Case VarType(fields.Item("size"))
+        Case vbByte, vbInteger, vbLong, vbDouble: n = fields.Item("size")
+        Case Else: BridgeFail "INVALID_PARAMS", "Expected numeric byte size."
+    End Select
+    If n < 0 Or n > RN_FILE_LIMIT Or n <> Fix(n) Then BridgeFail "LIMIT_EXCEEDED", "Invalid byte size."
+    ByteSize = CLng(n)
+End Function
+
 Private Function AppInfo() As Object
     Dim result As Object, limits As Object, capabilities As Object
     Set result = JsonObject(): Set limits = JsonObject(): Set capabilities = JsonObject()
@@ -136,7 +209,13 @@ Private Function AppInfo() As Object
     limits.Add "maxPendingMessages", RN_MAX_PENDING_MESSAGES
     limits.Add "maxRequestsPerPage", RN_MAX_REQUESTS_PER_PAGE
     capabilities.Add "read", mAllowRead
-    capabilities.Add "write", (mAllowWrite And Not mBook.ReadOnly)
+    Dim openBook As Boolean
+    openBook = AnchorOpen() And Len(mBindings.DefaultId) > 0
+    If openBook And mAllowWrite Then capabilities.Add "write", Not mBook.ReadOnly Else capabilities.Add "write", False
+    capabilities.Add "filesRead", mFilesRead: capabilities.Add "filesWrite", mFilesWrite
+    capabilities.Add "chat", mChat
+    result.Add "binding", mBindings.DefaultId
+    result.Add "configPath", mLaunch.SettingsFile
     capabilities.Add "formulas", False
     capabilities.Add "rangeRevision", True
     result.Add "name", "RNow"
@@ -151,7 +230,7 @@ Private Function AppInfo() As Object
     result.Add "appRoot", mAppRoot
     result.Add "profileRoot", mProfileRoot
     result.Add "sourceKind", mSourceKind
-    If mAllowRead Then
+    If mAllowRead And openBook Then
         result.Add "workbook", mBook.Name
         result.Add "activeSheet", ActiveSheetName()
         If mBook.Date1904 Then result.Add "dateSystem", "1904" Else result.Add "dateSystem", "1900"
@@ -314,14 +393,12 @@ Private Sub VerifyWrittenValues(ByVal target As Excel.Range, ByRef expected As V
     Next r
 End Sub
 
-Private Sub CheckAccess()
+Private Function AnchorOpen() As Boolean
     Dim book As Excel.Workbook
-    If mBook Is Nothing Then BridgeFail "CLOSED", "The Excel bridge is closed."
     For Each book In Application.Workbooks
-        If book Is mBook Then Exit Sub
+        If book Is mAnchor Then AnchorOpen = True: Exit Function
     Next book
-    BridgeFail "CLOSED", "The bound workbook is no longer open."
-End Sub
+End Function
 
 Private Function ActiveSheetName() As String
     If TypeOf mBook.ActiveSheet Is Excel.Worksheet Then

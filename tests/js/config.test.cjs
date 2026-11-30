@@ -13,7 +13,7 @@ test("config, schema and capability errors fail closed", () => {
     v => v.window.width = 319, v => v.permissions.allowWrite = "false", v => v.paths.documentApp = "../escape"]) {
     const value = load("config/host.json"); mutate(value); assert.throws(() => validateHost(value));
   }
-  for (const mutate of [v => v.permissions.push("fs.write"), v => v.hostApi++, v => v.assets.pop()]) {
+  for (const mutate of [v => v.permissions.push("fs.write"), v => v.hostApi++, v => v.assets.splice(v.assets.indexOf("core/resources.js"), 1)]) {
     const value = load("web/app.json"); mutate(value); assert.throws(() => validateBundle(value));
   }
 });

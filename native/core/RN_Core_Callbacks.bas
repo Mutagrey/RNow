@@ -32,6 +32,15 @@ Public Const NC_PROCESSFAILED As Long = 8
 Public Const NC_DOWNLOAD As Long = 9
 Public Const NC_CLOSE As Long = 10
 Public Const NC_FRAMENAV As Long = 11
+Public Const NC_RESOURCE As Long = 12
+Public Const NC_CHAT_ENV As Long = 13
+Public Const NC_CHAT_CONTROLLER As Long = 14
+Public Const NC_CHAT_SCRIPT As Long = 15
+Public Const NC_CHAT_NAV As Long = 16
+Public Const NC_CHAT_POPUP As Long = 17
+Public Const NC_CHAT_PERMISSION As Long = 18
+Public Const NC_CHAT_DOWNLOAD As Long = 19
+Public Const NC_CHAT_FRAME As Long = 20
 
 #If Win64 Then
 Private Const NC_INSTANCE_BYTES As Long = 40
@@ -81,9 +90,9 @@ Public Function NC_Create(ByVal kind As Long, ByVal generation As Long, _
     Dim record As NC_Instance, memory As LongPtr
     Dim e As Long, d As String, s As String
     NV_RequireVba7
-    If kind < NC_ENV Or kind > NC_FRAMENAV Then Err.Raise 5, "RNow.Callback", "Unknown callback kind."
+    If kind < NC_ENV Or kind > NC_CHAT_FRAME Then Err.Raise 5, "RNow.Callback", "Unknown callback kind."
     If generation <= 0 Then Err.Raise 5, "RNow.Callback", "A positive callback generation is required."
-    If ((kind = NC_ENV Or kind = NC_CONTROLLER) <> isCompletion) Then
+    If ((kind = NC_ENV Or kind = NC_CONTROLLER Or kind = NC_CHAT_ENV Or kind = NC_CHAT_CONTROLLER Or kind = NC_CHAT_SCRIPT) <> isCompletion) Then
         Err.Raise 5, "RNow.Callback", "Use isCompletion=True only for ENV and CONTROLLER handlers."
     End If
     NC_InitializeTables

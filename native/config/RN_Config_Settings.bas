@@ -10,7 +10,7 @@ Public Const RN_MAX_REQUESTS_PER_PAGE As Long = 4096
 
 Private mSettings As Object
 
-Public Sub RN_SettingsLoad(ByVal baseDirectory As String)
+Public Sub RN_SettingsLoad(ByVal baseDirectory As String, Optional ByRef validatedDocument As Variant)
     Dim root As Object, browser As Object, paths As Object, window As Object, policy As Object
     Dim candidate As Object, configBase As String, source As String, schema As Long
     Dim code As Long, description As String
@@ -65,6 +65,7 @@ Public Sub RN_SettingsLoad(ByVal baseDirectory As String)
 
     ' Only this final object assignment publishes the fully validated snapshot.
     ' Existing callers never receive the mutable Dictionary itself.
+    If Not IsMissing(validatedDocument) Then Set validatedDocument = root
     Set mSettings = candidate
     Exit Sub
 Failed:

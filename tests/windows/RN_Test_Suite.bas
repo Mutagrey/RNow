@@ -34,7 +34,7 @@ End Sub
 Private Sub RunChecks(ByVal expected As String)
     Dim report As String, cfg As RN_HostConfig, phase As String, runtime As String
     Dim configResult As String, nativeResult As String, bridgeResult As String
-    Dim loaderResult As String, title As String
+    Dim loaderResult As String, title As String, resourcesResult As String
     title = "RNow " & RN_VERSION & " / Excel " & NV_Architecture()
     If expected <> NV_Architecture() Then
         MsgBox "NOT RUN. Choose RN_SelfCheck_" & NV_Architecture(), vbExclamation, title
@@ -42,6 +42,7 @@ Private Sub RunChecks(ByVal expected As String)
     End If
     configResult = "NOT RUN config": nativeResult = "NOT RUN COM / ABI"
     bridgeResult = "NOT RUN bridge": loaderResult = "NOT RUN loader / runtime"
+    resourcesResult = "NOT RUN files / bindings"
     On Error GoTo Failed
     phase = "config"
     configResult = RN_CheckConfig()
@@ -53,6 +54,9 @@ Private Sub RunChecks(ByVal expected As String)
     RN_JsonSelfCheck
     bridgeResult = RN_CheckBridge()
     If Left$(bridgeResult, 4) <> "PASS" Then GoTo Report
+    phase = "files / bindings"
+    resourcesResult = RN_CheckResources()
+    If Left$(resourcesResult, 4) <> "PASS" Then GoTo Report
     phase = "loader / runtime"
     RN_Excel_LoadSettings
     RN_LoadConfig cfg, "excel"
@@ -62,7 +66,7 @@ Private Sub RunChecks(ByVal expected As String)
 Report:
     report = "VBA7 / " & CStr(NV_PTR_BYTES * 8) & "-bit / Excel " & Application.Version & vbCrLf & _
              configResult & vbCrLf & nativeResult & vbCrLf & bridgeResult & vbCrLf & _
-             loaderResult & vbCrLf & "WebView window: NOT RUN (RN_ShowApp)"
+             resourcesResult & vbCrLf & loaderResult & vbCrLf & "WebView window: NOT RUN (RN_ShowStudio)"
     MsgBox report, vbInformation, title
     Exit Sub
 Failed:

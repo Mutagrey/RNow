@@ -43,7 +43,7 @@ def outputs():
         name, handler, permission = op["name"], op["handler"], op["permission"]
         if (not re.fullmatch(r"[a-z]+\.[a-zA-Z]+", name) or name in names or
                 not re.fullmatch(r"[A-Z_]+", handler) or handler in handlers or
-                permission not in ("", "excel.read", "excel.write") or
+                permission not in ("", "excel.read", "excel.write", "files.read", "files.write", "chat.ui") or
                 type(op["mutates"]) is not bool or type(op["cancellable"]) is not bool):
             raise ValueError(f"Invalid operation: {op}")
         names.add(name)
@@ -52,7 +52,8 @@ def outputs():
         additions.append(f'    RN_AddCommand result, "{name}", RN_CMD_{handler}, "{permission}", {op["mutates"]}, {op["cancellable"]}')
     lines += ["", "Public Function RN_Commands() As Collection", "    Dim result As New Collection",
               *additions, "    Set RN_Commands = result", "End Function", ""]
-    return {"native/config/RN_Config_Build.bas": build, "native/adapters/excel/RN_Excel_Catalog.bas": "\n".join(lines)}
+    return {"web/core/product.json": json.dumps({"version": product_version()}, indent=2) + "\n",
+            "native/config/RN_Config_Build.bas": build, "native/adapters/excel/RN_Excel_Catalog.bas": "\n".join(lines)}
 
 
 def sync(check=True):
@@ -62,7 +63,8 @@ def sync(check=True):
             if not path.is_file() or path.read_text(encoding="ascii") != source:
                 raise ValueError(f"{relative} differs from config. Run python3 tools/sync.py --write.")
         else:
-            path.write_bytes(source.replace("\n", "\r\n").encode("ascii"))
+            newline = "\r\n" if path.suffix == ".bas" else "\n"
+            path.write_bytes(source.replace("\n", newline).encode("ascii"))
 
 
 if __name__ == "__main__":

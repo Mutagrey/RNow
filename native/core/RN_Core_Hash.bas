@@ -8,12 +8,18 @@ Private Declare PtrSafe Function AR_CryptGetHashParam Lib "advapi32.dll" Alias "
 Private Declare PtrSafe Function AR_CryptDestroyHash Lib "advapi32.dll" Alias "CryptDestroyHash" (ByVal hash As LongPtr) As Long
 Private Declare PtrSafe Function AR_CryptReleaseContext Lib "advapi32.dll" Alias "CryptReleaseContext" (ByVal provider As LongPtr, ByVal flags As Long) As Long
 
+Private Const RN_CALG_SHA_256 As Long = 32780  ' ALG_ID 0x0000800C
+
 Public Function RN_TextHash(ByVal value As String) As String
     Dim provider As LongPtr, hash As LongPtr, bytes(0 To 31) As Byte
+    Dim lastError As Long
     Dim count As Long, i As Long, result As String, code As Long, description As String
     On Error GoTo Failed
     If AR_CryptAcquireContextW(provider, 0, 0, 24, &HF0000000) = 0 Then Err.Raise 5, , "Cannot acquire the Windows SHA-256 provider."
-    If AR_CryptCreateHash(provider, &H800C&, 0, 0, hash) = 0 Then Err.Raise 5, , "Cannot create SHA-256 hash (Win32 0x" & Hex$(Err.LastDllError) & ")."
+    If AR_CryptCreateHash(provider, RN_CALG_SHA_256, 0, 0, hash) = 0 Then
+        lastError = Err.LastDllError
+        Err.Raise 5, "RN_TextHash", "Cannot create SHA-256 hash (Win32 0x" & Hex$(lastError) & ")."
+    End If
     If AR_CryptHashData(hash, StrPtr(value), LenB(value), 0) = 0 Then Err.Raise 5, , "Cannot hash text."
     count = 32
     If AR_CryptGetHashParam(hash, 2, bytes(0), count, 0) = 0 Then Err.Raise 5, , "Cannot read text hash."

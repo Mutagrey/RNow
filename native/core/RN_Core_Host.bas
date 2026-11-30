@@ -43,8 +43,8 @@ Private mQueue As Collection
 Private mQueuedChars As Long
 Private mDropped As Long
 Private mReportedDropped As Long
-Private mEventTokens(1 To 11) As Currency
-Private mSubscribed(1 To 11) As Boolean
+Private mEventTokens(1 To NC_RESOURCE) As Currency
+Private mSubscribed(1 To NC_RESOURCE) As Boolean
 
 Public Function HostIsRunning() As Boolean
     HostIsRunning = mRunning
@@ -113,6 +113,8 @@ Public Sub HostTick()
     mTicking = True
     On Error GoTo Failed
     started = RN_Ticks()
+    RN_ExpireLeases
+    RN_ChatTick mWindow
     For n = 1 To 8
         HostStep
         If mClosing Or Not mReady Then Exit For
@@ -199,13 +201,20 @@ Public Function HostCallback(ByVal kind As Long, ByVal generation As Long, ByVal
     Dim source As String, body As String
     Dim navigationId As Currency
     On Error GoTo Failed
-    If generation <> mGeneration Or Not mRunning Then Exit Function
+    If Not mRunning Then Exit Function
     If NV_GetCurrentThreadId() <> mThread Then
         HostCallback = &H8001010E ' RPC_E_WRONG_THREAD
         Exit Function
     End If
 
+    If kind >= NC_CHAT_ENV Then
+        RN_ChatCallback kind, generation, arg1, arg2
+        Exit Function
+    End If
+    If generation <> mGeneration Then Exit Function
     Select Case kind
+        Case NC_RESOURCE
+            RN_DataRequest mEnvironment, arg2, mConfig.Origin, (mReady And Not mCloseRequested And mBridgeGeneration = mDocumentGeneration And HostAllowedUrl(RN_ComString(mCore, WV_CORE_GET_SOURCE, 32768)))
         Case NC_ENV
             mEnvPending = False
             hr = CLng(arg1)
@@ -229,7 +238,7 @@ Public Function HostCallback(ByVal kind As Long, ByVal generation As Long, ByVal
             mStarted = RN_Ticks()
 
         Case NC_NAVSTART
-            source = ReadComString(arg2, WV_NAV_START_ARGS_GET_URI, 32768)
+            source = RN_ComString(arg2, WV_NAV_START_ARGS_GET_URI, 32768)
             If mCloseRequested Or Not HostAllowedUrl(source) Then
                 NV_CheckHR NV_Call(arg2, WV_NAV_START_ARGS_PUT_CANCEL, CLng(1)), "Cancel navigation"
             Else
@@ -247,6 +256,8 @@ Public Function HostCallback(ByVal kind As Long, ByVal generation As Long, ByVal
             End If
 
         Case NC_FRAMENAV
+            source = RN_ComString(arg2, WV_NAV_START_ARGS_GET_URI, 32768)
+            If source = "about:srcdoc" Or source = "about:blank" Then Exit Function
             NV_CheckHR NV_Call(arg2, WV_NAV_START_ARGS_PUT_CANCEL, CLng(1)), "Cancel frame navigation"
 
         Case NC_NEWWINDOW
@@ -261,9 +272,9 @@ Public Function HostCallback(ByVal kind As Long, ByVal generation As Long, ByVal
 
         Case NC_WEBMESSAGE
             If mCloseRequested Then Exit Function
-            source = ReadComString(arg2, WV_WEB_MESSAGE_ARGS_GET_SOURCE, 32768)
+            source = RN_ComString(arg2, WV_WEB_MESSAGE_ARGS_GET_SOURCE, 32768)
             If Not HostAllowedUrl(source) Then Exit Function
-            body = ReadComString(arg2, WV_WEB_MESSAGE_ARGS_GET_JSON, RN_MAX_MESSAGE_CHARS)
+            body = RN_ComString(arg2, WV_WEB_MESSAGE_ARGS_GET_JSON, RN_MAX_MESSAGE_CHARS)
             If mQueue.Count >= RN_MAX_PENDING_MESSAGES Or Len(body) > RN_MAX_QUEUED_CHARS - mQueuedChars Then
                 If mDropped < 2147483647 Then mDropped = mDropped + 1
                 Exit Function
@@ -369,10 +380,10 @@ Private Sub HostStep()
         mQueue.Remove 1
         mQueuedChars = mQueuedChars - Len(request)
         documentGeneration = mDocumentGeneration
-        If Not HostAllowedUrl(ReadComString(mCore, WV_CORE_GET_SOURCE, 32768)) Then Exit Sub
+        If Not HostAllowedUrl(RN_ComString(mCore, WV_CORE_GET_SOURCE, 32768)) Then Exit Sub
         response = mBridge.Handle(request)
         If Not mCloseRequested And documentGeneration = mDocumentGeneration Then
-            If Not HostAllowedUrl(ReadComString(mCore, WV_CORE_GET_SOURCE, 32768)) Then Exit Sub
+            If Not HostAllowedUrl(RN_ComString(mCore, WV_CORE_GET_SOURCE, 32768)) Then Exit Sub
             NV_CheckHR NV_Call(mCore, WV_CORE_POST_JSON, CLngPtr(StrPtr(response))), "PostWebMessageAsJson"
         End If
     End If
@@ -445,6 +456,9 @@ Private Sub ConfigureController()
     Subscribe NC_PROCESSFAILED, mCore, WV_CORE_ADD_PROCESS_FAILED, WV_IID_HANDLER_PROCESS_FAILED
     Subscribe NC_DOWNLOAD, mCore4, WV_CORE4_ADD_DOWNLOAD, WV_IID_HANDLER_DOWNLOAD
     Subscribe NC_CLOSE, mCore, WV_CORE_ADD_WINDOW_CLOSE, WV_IID_HANDLER_WINDOW_CLOSE
+    url = mConfig.Origin & "/.rnow-data/*"
+    NV_CheckHR NV_Call(mCore, WV_CORE_RESOURCE_FILTER, CLngPtr(StrPtr(url)), CLng(0)), "Register data transfer route"
+    Subscribe NC_RESOURCE, mCore, WV_CORE_ADD_RESOURCE, WV_IID_HANDLER_RESOURCE
     Subscribe NC_WEBMESSAGE, mCore, WV_CORE_ADD_WEB_MESSAGE, WV_IID_HANDLER_WEB_MESSAGE
     UpdateBounds
     NV_CheckHR NV_Call(mController, WV_CONTROLLER_PUT_IS_VISIBLE, CLng(1)), "Show WebView2"
@@ -510,6 +524,9 @@ Private Sub ShutdownStep()
         Set mQueue = New Collection
         mQueuedChars = 0
     End If
+    RN_ChatClose
+    RN_DataReset ""
+    Unsubscribe NC_RESOURCE, mCore, WV_CORE_REMOVE_RESOURCE
     Unsubscribe NC_WEBMESSAGE, mCore, WV_CORE_REMOVE_WEB_MESSAGE
     Unsubscribe NC_NAVSTART, mCore, WV_CORE_REMOVE_NAV_START
     Unsubscribe NC_FRAMENAV, mCore, WV_CORE_REMOVE_FRAME_NAV_START
@@ -564,16 +581,3 @@ Failed:
     End If
     ' Retry on a later tick. The owning project must stay loaded.
 End Sub
-
-Private Function ReadComString(ByVal instance As LongPtr, ByVal slot As Long, ByVal maxChars As Long) As String
-    Dim textPointer As LongPtr, code As Long, description As String
-    On Error GoTo Failed
-    NV_CheckHR NV_Call(instance, slot, CLngPtr(VarPtr(textPointer))), "Read WebView2 string"
-    ReadComString = NV_ReadUtf16(textPointer, maxChars)
-    NV_FreeCoTaskMem textPointer
-    Exit Function
-Failed:
-    code = Err.Number: description = Err.Description
-    NV_FreeCoTaskMem textPointer
-    Err.Raise code, "ReadComString", description
-End Function

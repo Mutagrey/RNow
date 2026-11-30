@@ -237,10 +237,10 @@ def check_direct_call_types(code: str, manifest: dict, filename: str, win64: boo
             failures.append(f"{filename}: {args[1]} takes {len(expected_params)} arguments, got {len(actual_args)}")
             continue
         for index, (parameter, actual) in enumerate(zip(expected_params, actual_args), start=1):
-            c_type = parameter.split()[0]
+            c_type = parameter.removeprefix("const ").split()[0]
             if "*" in parameter or c_type in {"LPCWSTR", "LPWSTR", "PCWSTR", "HWND", "RECT", "EventRegistrationToken"}:
                 conversion = "CLngPtr"
-            elif c_type in {"BOOL", "HRESULT", "UINT", "INT", "LONG", "ULONG"} or c_type.startswith("COREWEBVIEW2_"):
+            elif c_type in {"BOOL", "HRESULT", "UINT", "INT", "int", "LONG", "ULONG"} or c_type.startswith("COREWEBVIEW2_"):
                 conversion = "CLng"
             elif c_type == "double":
                 conversion = "CDbl"

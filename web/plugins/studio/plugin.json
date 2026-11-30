@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"rnow.studio","name":"Мастерская RNow","version":"1.0.0","entry":"plugins/studio/index.html","permissions":["draft.read","draft.edit"],"dependencies":{},"config":{},"rules":[]}

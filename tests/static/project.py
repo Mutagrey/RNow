@@ -27,7 +27,8 @@ for tree in ["native", "tests/windows"]:
 host, window = modules["RN_Core_Host"], modules["RN_Core_Window"]
 def sub(source, name):
     return re.search(rf"\bSub {name}\(.*?^End Sub$", source, re.M | re.S).group()
-assert re.search(r'AR_CryptCreateHash\(provider, &H800C&,', modules["RN_Core_Hash"])
+assert 'RN_CALG_SHA_256 As Long = 32780' in modules['RN_Core_Hash']
+assert 'AR_CryptCreateHash(provider, RN_CALG_SHA_256,' in modules['RN_Core_Hash']
 assert hashlib.sha256("RNow".encode("utf-16le")).hexdigest() in modules["RN_Test_Native"]
 assert re.search(r'Alias "InvalidateRect"[^\n]*ByVal bErase As Long\)', window)
 assert 'Alias "EnableWindow"' not in window and "EnableCancelKey" not in modules["RN_Excel_Entry"]

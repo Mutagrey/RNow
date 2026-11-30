@@ -4,23 +4,36 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const load = name => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
-function validate(schema, value, location = "$") {
+function validate(schema, value, location = "$", document = schema) {
+  if (schema.$ref) {
+    if (!schema.$ref.startsWith("#/")) throw Error("Unsupported schema reference");
+    const target = schema.$ref.slice(2).split("/").reduce((o,k) => o[k], document);
+    return validate(target,value,location,document);
+  }
+  if (Array.isArray(schema.type)) {
+    for (const type of schema.type) {
+      try { validate({...schema,type},value,location,document); return; } catch {}
+    }
+    throw Error("Invalid configuration at " + location);
+  }
   const fail = () => { throw Error("Invalid configuration at " + location); };
   if (Object.hasOwn(schema, "const") && value !== schema.const) fail();
   if (schema.enum && !schema.enum.includes(value)) fail();
   switch (schema.type) {
     case "object":
       if (!value || typeof value !== "object" || Array.isArray(value)) fail();
+      if (Object.keys(value).length > (schema.maxProperties ?? Infinity)) fail();
       for (const key of schema.required || []) if (!Object.hasOwn(value, key)) fail();
       for (const [key, child] of Object.entries(value)) {
-        if (Object.hasOwn(schema.properties, key)) validate(schema.properties[key], child, location + "." + key);
+        if (Object.hasOwn(schema.properties || {}, key)) validate(schema.properties[key], child, location + "." + key,document);
+        else if (typeof schema.additionalProperties === "object") validate(schema.additionalProperties,child,location+"."+key,document);
         else if (schema.additionalProperties === false) fail();
       }
       break;
     case "array":
       if (!Array.isArray(value) || value.length < (schema.minItems ?? 0) || value.length > (schema.maxItems ?? Infinity)) fail();
       if (schema.uniqueItems && new Set(value).size !== value.length) fail();
-      value.forEach((item, i) => validate(schema.items, item, location + "[" + i + "]"));
+      if (schema.items) value.forEach((item, i) => validate(schema.items, item, location + "[" + i + "]",document));
       break;
     case "integer":
       if (!Number.isSafeInteger(value) || value < (schema.minimum ?? -Infinity) || value > (schema.maximum ?? Infinity)) fail();
@@ -29,6 +42,7 @@ function validate(schema, value, location = "$") {
       if (typeof value !== "string" || value.length < (schema.minLength ?? 0) || value.length > (schema.maxLength ?? Infinity)) fail();
       if (schema.pattern && !new RegExp(schema.pattern).test(value)) fail();
       break;
+    case "null": if (value !== null) fail(); break;
     case "boolean": if (typeof value !== "boolean") fail();
   }
 }

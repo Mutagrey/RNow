@@ -45,6 +45,9 @@ def verify(path):
             raise ValueError("Archive/product version mismatch")
         if f'RN_VERSION As String = "{version}"'.encode() not in files["native/config/RN_Config_Build.bas"]:
             raise ValueError("Native/product version mismatch")
+        entry = json.loads(files["web/app.json"])["entry"]
+        if entry == "plugins/studio/index.html" and json.loads(files["web/core/product.json"]) != {"version": version}:
+            raise ValueError("Studio/product version mismatch")
         check_channel(metadata["channel"], version, metadata["commit"], metadata["windows"])
         return len(files)
 
@@ -63,7 +66,7 @@ def check_channel(channel, version, commit, windows):
         raise ValueError("Release requires stable SemVer and qualification of this exact commit/version")
     for arch in ("x86", "x64"):
         entry = windows.get(arch, {})
-        if not isinstance(entry, dict) or any(entry.get(k) != "PASS" for k in ("compile", "selfCheck", "modeless", "reopen")):
+        if not isinstance(entry, dict) or any(entry.get(k) != "PASS" for k in ("compile", "selfCheck", "modeless", "reopen", "bindings", "stream32MiB", "twoProcesses", "chat")):
             raise ValueError(f"Missing Windows qualification for {arch}")
         if not isinstance(entry.get("officeBuild"), str) or not entry["officeBuild"].strip():
             raise ValueError(f"Missing Office build for {arch}")

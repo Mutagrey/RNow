@@ -22,6 +22,7 @@ Public Sub RN_LoadConfig(ByRef config As RN_HostConfig, ByVal adapterId As Strin
     Else
         config.ContentFolder = RN_ExpandPath(appFolder, RN_SettingsBase())
     End If
+    config.SettingsFile = RN_SettingsSource()
     config.SourceKind = sourceKind
     RN_DescribeApp config, adapterId, grantWrite
     profileRoot = RN_ExpandPath(RN_USER_DATA_DIRECTORY, RN_SettingsBase())

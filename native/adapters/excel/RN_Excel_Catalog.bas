@@ -8,6 +8,20 @@ Public Const RN_CMD_SELECTION As Long = 3
 Public Const RN_CMD_READ As Long = 4
 Public Const RN_CMD_WRITE As Long = 5
 Public Const RN_CMD_COMMANDS As Long = 6
+Public Const RN_CMD_ATTACH As Long = 7
+Public Const RN_CMD_LIST As Long = 8
+Public Const RN_CMD_DESCRIBE As Long = 9
+Public Const RN_CMD_FILES As Long = 10
+Public Const RN_CMD_OPEN_READ As Long = 11
+Public Const RN_CMD_OPEN_WRITE As Long = 12
+Public Const RN_CMD_COMMIT As Long = 13
+Public Const RN_CMD_CLOSE_FILE As Long = 14
+Public Const RN_CMD_CHAT_OPEN As Long = 15
+Public Const RN_CMD_CHAT_ACTION As Long = 16
+Public Const RN_CMD_CHAT_RESULT As Long = 17
+Public Const RN_CMD_CHAT_CLOSE As Long = 18
+Public Const RN_CMD_DETACH As Long = 19
+Public Const RN_CMD_MKDIR As Long = 20
 
 Public Function RN_Commands() As Collection
     Dim result As New Collection
@@ -17,5 +31,19 @@ Public Function RN_Commands() As Collection
     RN_AddCommand result, "excel.readRange", RN_CMD_READ, "excel.read", False, False
     RN_AddCommand result, "excel.writeRange", RN_CMD_WRITE, "excel.write", True, False
     RN_AddCommand result, "host.commands", RN_CMD_COMMANDS, "", False, False
+    RN_AddCommand result, "resources.attach", RN_CMD_ATTACH, "", False, False
+    RN_AddCommand result, "resources.list", RN_CMD_LIST, "", False, False
+    RN_AddCommand result, "resources.describe", RN_CMD_DESCRIBE, "", False, False
+    RN_AddCommand result, "files.list", RN_CMD_FILES, "files.read", False, False
+    RN_AddCommand result, "files.openRead", RN_CMD_OPEN_READ, "files.read", False, False
+    RN_AddCommand result, "files.openWrite", RN_CMD_OPEN_WRITE, "files.write", True, False
+    RN_AddCommand result, "files.commit", RN_CMD_COMMIT, "files.write", True, False
+    RN_AddCommand result, "files.close", RN_CMD_CLOSE_FILE, "files.read", False, False
+    RN_AddCommand result, "chat.open", RN_CMD_CHAT_OPEN, "chat.ui", False, False
+    RN_AddCommand result, "chat.action", RN_CMD_CHAT_ACTION, "chat.ui", True, False
+    RN_AddCommand result, "chat.result", RN_CMD_CHAT_RESULT, "chat.ui", False, False
+    RN_AddCommand result, "chat.close", RN_CMD_CHAT_CLOSE, "chat.ui", False, False
+    RN_AddCommand result, "resources.detach", RN_CMD_DETACH, "", False, False
+    RN_AddCommand result, "files.mkdir", RN_CMD_MKDIR, "files.write", True, False
     Set RN_Commands = result
 End Function

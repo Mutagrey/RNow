@@ -1,11 +1,145 @@
 {
   "version": 1,
   "operations": [
-    {"name": "app.info", "handler": "INFO", "permission": "", "mutates": false, "cancellable": false},
-    {"name": "excel.sheets", "handler": "SHEETS", "permission": "excel.read", "mutates": false, "cancellable": false},
-    {"name": "excel.selection", "handler": "SELECTION", "permission": "excel.read", "mutates": false, "cancellable": false},
-    {"name": "excel.readRange", "handler": "READ", "permission": "excel.read", "mutates": false, "cancellable": false},
-    {"name": "excel.writeRange", "handler": "WRITE", "permission": "excel.write", "mutates": true, "cancellable": false},
-    {"name": "host.commands", "handler": "COMMANDS", "permission": "", "mutates": false, "cancellable": false}
+    {
+      "name": "app.info",
+      "handler": "INFO",
+      "permission": "",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "excel.sheets",
+      "handler": "SHEETS",
+      "permission": "excel.read",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "excel.selection",
+      "handler": "SELECTION",
+      "permission": "excel.read",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "excel.readRange",
+      "handler": "READ",
+      "permission": "excel.read",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "excel.writeRange",
+      "handler": "WRITE",
+      "permission": "excel.write",
+      "mutates": true,
+      "cancellable": false
+    },
+    {
+      "name": "host.commands",
+      "handler": "COMMANDS",
+      "permission": "",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "resources.attach",
+      "handler": "ATTACH",
+      "permission": "",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "resources.list",
+      "handler": "LIST",
+      "permission": "",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "resources.describe",
+      "handler": "DESCRIBE",
+      "permission": "",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "files.list",
+      "handler": "FILES",
+      "permission": "files.read",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "files.openRead",
+      "handler": "OPEN_READ",
+      "permission": "files.read",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "files.openWrite",
+      "handler": "OPEN_WRITE",
+      "permission": "files.write",
+      "mutates": true,
+      "cancellable": false
+    },
+    {
+      "name": "files.commit",
+      "handler": "COMMIT",
+      "permission": "files.write",
+      "mutates": true,
+      "cancellable": false
+    },
+    {
+      "name": "files.close",
+      "handler": "CLOSE_FILE",
+      "permission": "files.read",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "chat.open",
+      "handler": "CHAT_OPEN",
+      "permission": "chat.ui",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "chat.action",
+      "handler": "CHAT_ACTION",
+      "permission": "chat.ui",
+      "mutates": true,
+      "cancellable": false
+    },
+    {
+      "name": "chat.result",
+      "handler": "CHAT_RESULT",
+      "permission": "chat.ui",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "chat.close",
+      "handler": "CHAT_CLOSE",
+      "permission": "chat.ui",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "resources.detach",
+      "handler": "DETACH",
+      "permission": "",
+      "mutates": false,
+      "cancellable": false
+    },
+    {
+      "name": "files.mkdir",
+      "handler": "MKDIR",
+      "permission": "files.write",
+      "mutates": true,
+      "cancellable": false
+    }
   ]
 }

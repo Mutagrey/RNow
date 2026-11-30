@@ -1,7 +1,7 @@
 Attribute VB_Name = "RN_Excel_Addin"
 Option Explicit
 
-Private Const MENU_TAG As String = "RNA_NATIVE_WEBVIEW2_LAUNCH"
+Private Const MENU_TAG As String = "RNOW_NATIVE_WEBVIEW2_LAUNCH"
 
 ' Temporary built-in CommandBars controls: no Ribbon XML or VBProject access.
 ' Excel displays these on the Add-Ins ribbon tab. Macro entry points also work.
@@ -11,12 +11,15 @@ Public Sub RN_InstallMenu()
     Set menu = Application.CommandBars("Worksheet Menu Bar").Controls.Add(Type:=10, Temporary:=True)
     menu.Caption = "RNow"
     menu.Tag = MENU_TAG
-    AddAction menu, "Open workbench", "RN_ShowApp"
+    AddAction menu, "Open Studio", "RN_ShowStudio"
+    AddAction menu, "Excel ranges", "RN_ShowRanges"
+    AddAction menu, "Open default app", "RN_ShowApp"
     AddAction menu, "Open workbook app", "RN_ShowWorkbookApp"
     AddAction menu, "Open app folder...", "RN_OpenAppFolder"
     AddAction menu, "Install local workbench", "RN_InstallLocalApp", True
     AddAction menu, "Diagnostics", "RN_Diagnostics", True
     AddAction menu, "Check this Excel (" & NV_Architecture() & ")", "RN_SelfCheck_" & NV_Architecture()
+    AddAction menu, "32 MiB WebView transfer check", "RN_StreamBrowserCheck"
     AddAction menu, "Window / cleanup check", "RN_WindowSelfCheck"
     AddAction menu, "Bridge self-check", "RN_BridgeSelfCheck"
 End Sub

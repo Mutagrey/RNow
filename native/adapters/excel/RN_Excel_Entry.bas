@@ -5,8 +5,7 @@ Public Sub RN_Excel_LoadSettings()
     Dim base As String
     base = ThisWorkbook.Path
     If Len(base) = 0 Then Err.Raise 5, , "Save the host workbook first."
-    If Not RN_FileExists(RN_JoinPath(base, "host.json")) Then base = RN_JoinPath(base, "config")
-    RN_SettingsLoad base
+    RN_LoadUserSettings base
 End Sub
 
 Public Sub RN_InstallLocalApp()
@@ -16,6 +15,36 @@ Public Sub RN_InstallLocalApp()
     Exit Sub
 Failed:
     ShowFailure "Install workbench", Err.Number, Err.Description
+End Sub
+
+Public Sub RN_ShowStudio()
+    On Error GoTo Failed
+    If HostIsRunning() Then Exit Sub
+    RN_Excel_LoadSettings
+    RunSelected ActiveDataBook(), RN_CONTENT_DIRECTORY(), "bundled", RN_ALLOW_WRITE()
+    Exit Sub
+Failed:
+    ShowFailure "RNow Studio", Err.Number, Err.Description
+End Sub
+
+Public Sub RN_StreamBrowserCheck()
+    On Error GoTo Failed
+    If HostIsRunning() Then Err.Raise 5, , "Close the running RNow window first."
+    RN_Excel_LoadSettings
+    RunSelected ActiveDataBook(), RN_CONTENT_DIRECTORY(), "bundled", RN_ALLOW_WRITE(), "stream"
+    Exit Sub
+Failed:
+    ShowFailure "RNow - WebView transfer check", Err.Number, Err.Description
+End Sub
+
+Public Sub RN_ShowRanges()
+    On Error GoTo Failed
+    If HostIsRunning() Then Exit Sub
+    RN_Excel_LoadSettings
+    RunSelected ActiveDataBook(), RN_CONTENT_DIRECTORY(), "bundled", RN_ALLOW_WRITE(), "ranges"
+    Exit Sub
+Failed:
+    ShowFailure "RNow Excel", Err.Number, Err.Description
 End Sub
 
 Public Sub RN_ShowApp()
@@ -69,12 +98,19 @@ Private Function ActiveDataBook() As Excel.Workbook
     Set ActiveDataBook = book
 End Function
 
-Private Sub RunSelected(ByVal book As Excel.Workbook, ByVal folder As String, ByVal sourceKind As String, ByVal grantWrite As Boolean)
+Private Sub RunSelected(ByVal book As Excel.Workbook, ByVal folder As String, ByVal sourceKind As String, ByVal grantWrite As Boolean, Optional ByVal view As String = "")
     Dim config As RN_HostConfig, bridge As RN_Excel_Bridge
     On Error GoTo Failed
     If HostIsRunning() Then Exit Sub
     RN_JsonSelfCheck
     RN_LoadConfig config, "excel", folder, sourceKind, grantWrite
+    If view = "ranges" Then
+        config.EntryFile = "plugins/workbench/index.html"
+        config.ChatAccess = False: config.FilesRead = False: config.FilesWrite = False
+    ElseIf view = "stream" Then
+        config.EntryFile = "diagnostics/stream.html"
+        config.ChatAccess = False: config.AllowRead = False: config.AllowWrite = False
+    End If
     Set bridge = New RN_Excel_Bridge
     bridge.Initialize book, config
     RN_Excel_ArmTick

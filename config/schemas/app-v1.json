@@ -46,7 +46,10 @@
       "items": {
         "enum": [
           "excel.read",
-          "excel.write"
+          "excel.write",
+          "files.read",
+          "files.write",
+          "chat.ui"
         ]
       }
     },
