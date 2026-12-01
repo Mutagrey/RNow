@@ -1,7 +1,7 @@
 {
   "id": "workbench",
   "name": "RNow · Мастерская",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "hostApi": 1,
   "entry": "plugins/studio/index.html",
   "permissions": [

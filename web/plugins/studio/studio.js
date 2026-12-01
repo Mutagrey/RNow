@@ -21,11 +21,13 @@
   const shelf = embedded ? memoryStore() : P.openBrowserStore();
   const libraryStore = embedded ? memoryStore() : P.openBrowserStore("rnow.libraries.v1");
   const backends = new Map(), bindings = new Map(), selectedTools = new Set(["draft.read"]);
+  const chatKey = "Веб-чат · мастерская";
+  const railButtons = new Map([[chatKey, $("chat")]]);
   const lifetime = new AbortController();
   const client = !embedded && window.chrome?.webview ? RNBridge.createClient(chrome.webview, { timeoutMs: 60000 }) : null;
   let host, resources, vendor, builtins, catalog, current, state, revision, file, saved, tabs, mode = "source";
   const libraries={packages:[]},versions=Object.create(null);
-  let dirty = false, locked = false, frameClose, launch = 0, resourceId = "", workspace;
+  let dirty = false, locked = false, frameClose, launch = 0, navigation = 0, resourceId = "", workspace;
   const editor = CodeMirror.fromTextArea($("code"), { lineNumbers: true, indentUnit: 2, tabSize: 2, lineWrapping: true });
   editor.getInputField().setAttribute("aria-label", "Код файла");
   const body = $("panel-body"), panel = $("panel");
@@ -57,7 +59,11 @@
   function closeFrame() {
     launch++;
     if (frameClose) { frameClose(); frameClose = null; }
-    document.body.classList.remove("chat-mode");
+    if (document.body.classList.contains("plugin-mode")) {
+      document.body.classList.remove("plugin-mode");
+      selectNavigation($("studio-view"));
+      $("shell-title").textContent = describeProject();
+    }
   }
   function showMode(next) {
     mode = next;
@@ -97,21 +103,65 @@
     state.draft[file] = editor.getValue(); mark(true);
   });
   $("search").oninput = tree;
-  function describeProject() { try { return JSON.parse(state.draft["plugin.json"]).name; } catch { return current; } }
+  function describeProject() { try { return JSON.parse(state.draft["plugin.json"]).name || current; } catch { return current; } }
+  function selectNavigation(selected) {
+    for (const b of $("ws-rail").querySelectorAll("[aria-pressed]")) b.setAttribute("aria-pressed", String(b === selected));
+  }
+  function activeRelease(project) {
+    if (!project?.active || !Array.isArray(project.releases)) return;
+    return project.releases.find(r => r?.version === project.active);
+  }
+  function updateLauncher(key, project) {
+    const release = activeRelease(project);
+    let name;
+    if (release) {
+      try { name = JSON.parse(release.files["plugin.json"]).name; } catch { /* The editor can report an invalid project. */ }
+    }
+    let b = railButtons.get(key);
+    if (typeof name !== "string" || !name.trim()) {
+      if (key === chatKey) name = "Веб-чат";
+      else { b?.remove(); railButtons.delete(key); return; }
+    }
+    if (!b) {
+      b = button("", () => openPlugin(key));
+      b.className = "plugin-initials";
+      b.setAttribute("aria-pressed", "false");
+      railButtons.set(key, b); $("plugin-rail").append(b);
+    }
+    if (key !== chatKey) {
+      const words = name.trim().split(/\s+/u);
+      b.textContent = (words.length > 1 ? [...words[0]][0] + [...words[1]][0] : [...words[0]].slice(0,2).join("")).toLocaleUpperCase("ru");
+    }
+    b.setAttribute("aria-label", name);
+    b.title = [name, release?.version, key !== chatKey && key !== name ? key : ""].filter(Boolean).join(" · ");
+  }
+  async function restoreLaunchers() {
+    for (const key of await shelf.list()) {
+      const rec = await shelf.load(key);
+      updateLauncher(key, rec?.value);
+    }
+  }
   async function choices() {
     const keys = [...new Set([...(await shelf.list()), ...backends.keys()])];
     $("project").replaceChildren(...keys.map(k => new Option(k, k, false, k === current)));
   }
-  async function load(key) {
+  async function load(key, turn = ++navigation, keepTools = false) {
     const db = backends.get(key) || shelf, rec = await db.load(key);
+    if (turn !== navigation) return false;
     if (!rec) throw Error("Проект отсутствует.");
     const next = P.verify(rec.value);
     closeFrame();
+    if (!(keepTools && key === current && revision === rec.revision)) {
+      selectedTools.clear(); selectedTools.add("draft.read"); resourceId = "";
+    }
     state = next; current = key; revision = rec.revision; saved = structuredClone(state.draft);
-    selectedTools.clear(); selectedTools.add("draft.read"); resourceId = "";
+    updateLauncher(key, state);
     let entry; try { entry = JSON.parse(state.draft["plugin.json"]).entry; } catch { /* Editable invalid draft. */ }
-    tabs = []; selectFile(Object.hasOwn(state.draft,entry) ? entry : "plugin.json"); mark(false); await choices(); report();
+    tabs = []; selectFile(Object.hasOwn(state.draft,entry) ? entry : "plugin.json"); mark(false); await choices();
+    if (turn !== navigation) return false;
+    report();
     if(!document.body.classList.contains("workspace-mode"))$("shell-title").textContent=describeProject();
+    return true;
   }
   function guard(fn) {
     if (locked) return;
@@ -123,20 +173,28 @@
   async function persist(candidate) {
     if (locked) throw Error("Сохранение уже выполняется.");
     const db = backends.get(current) || shelf;
-    const surfaces = [document.querySelector("header"),document.querySelector("main"),panel];
+    const surfaces = [$("ws-rail"),$("plugin-studio"),panel];
     locked = true; surfaces.forEach(node => { node.inert = true; }); $("save").disabled = true; editor.setOption("readOnly",true);
     const frozen = structuredClone(candidate), key = current;
     try {
       const next = await db.save(key, frozen, revision);
-      state = frozen; revision = next; saved = structuredClone(state.draft); mark(false);
+      state = frozen; revision = next; saved = structuredClone(state.draft); mark(false); updateLauncher(key, state);
     } finally { locked = false; surfaces.forEach(node => { node.inert = false; }); editor.setOption("readOnly",false); mark(dirty); }
   }
-  async function newProject(key, data = P.fresh(key, "plugin." + uid())) {
+  async function newProject(key, data = P.fresh(key, "plugin." + uid()), turn = ++navigation) {
     if (await shelf.load(key) || backends.has(key)) throw Object.assign(Error("Такое имя уже есть."),{code:"CONFLICT"});
-    await shelf.save(key, data, "missing"); await load(key);
+    await shelf.save(key, data, "missing"); return load(key, turn);
   }
   $("project").onchange = run(async e => { const k = e.target.value; $("project").value = current; await guard(() => load(k)); });
-  $("create").onclick = run(() => guard(() => promptText("Новый проект", "Название", "", "Создать", k => newProject(k))));
+  $("plugin-menu").addEventListener("beforetoggle", e => {
+    if (e.newState === "open") $("plugin-menu").style.setProperty("--menu-top", $("plugin-add").getBoundingClientRect().top + "px");
+  });
+  $("create").onclick = run(() => {
+    $("plugin-menu").hidePopover();
+    return guard(() => promptText("Новый проект", "Название", "", "Создать", async k => {
+      if (await newProject(k)) switchView(false);
+    }));
+  });
   $("add").onclick = () => promptText("Добавить файл", "Путь в проекте", "", "Добавить", name => {
     P.path(name); if (Object.hasOwn(state.draft,name)) throw Error("Файл уже существует.");
     state.draft[name] = ""; selectFile(name); mark(true);
@@ -226,17 +284,20 @@
       ok("Открыть с этими правами",()=>{accepted=true;panel.close();});
     });
   }
-  async function display(files, incoming) {
+  async function display(files, incoming, launcher) {
     closeFrame();
     const mine = launch, m = P.manifest(files,versions), life = new AbortController();
     const self = m.id === "rnow.studio" && Object.hasOwn(files,"plugins/studio/studio.js");
+    frameClose = () => life.abort();
     let reviewTools;
     try {
       if (m.id === "rnow.web-chat" && (files["review.js"] || m.dependencies["rnow.review"])) {
         if (embedded) throw Error("Откройте веб-чат в основной Мастерской для доступа к локальной истории.");
         const stock = await chatFiles();
+        if (mine !== launch) return;
         const modified = Object.keys(files).length !== Object.keys(stock).length || Object.keys(stock).some(k => files[k] !== stock[k]);
-        if (modified && !await confirmReview(m.name)) return;
+        if (modified && !await confirmReview(m.name)) { if (mine === launch) closeFrame(); return; }
+        if (mine !== launch) return;
         reviewTools = await RNowReviewHost.create({client,resources,host,shelf,backends,vendor,libraries,versions,catalog,text,signal:life.signal,manifest:m,changed:choices,guide:files["authoring.md"],incoming,
           async returnReply(reply){
             if(await workspace.receive(reply))setTimeout(()=>{if(mine===launch){closeFrame();switchView(true);}},0);
@@ -258,9 +319,9 @@
       const scope = packages.createScope();
       frameClose = () => { life.abort(); scope.dispose().catch(e => report(e.message,true)); frame.remove(); };
       await scope.resolve({id:m.id,version:m.version});
-      if (reviewTools && mine === launch) {
-        document.body.classList.add("chat-mode");$("shell-title").textContent=m.name;
-        $("chat").setAttribute("aria-pressed","true");$("studio-view").setAttribute("aria-pressed","false");
+      if (launcher && mine === launch) {
+        document.body.classList.add("plugin-mode");
+        $("shell-title").textContent = m.name; selectNavigation(launcher);
       }
     } catch(e) {
       life.abort();
@@ -331,27 +392,40 @@
       files[name]=await text("plugins/web-chat/"+name);
     return files;
   }
-  async function chatProject(incoming) {
-    const key = "Веб-чат · мастерская";
-    if (!await shelf.load(key)) {
-      const data=P.fresh(key);data.draft=await chatFiles();await newProject(key,data);
-    } else await load(key);
-    await display(state.draft,incoming);
-  }
-  $("chat-source").onclick = run(async () => {closeFrame();await load(current);switchView(false);showMode("source");});
   function switchView(home) {
     document.body.classList.toggle("workspace-mode",home);
-    for(const b of $("ws-rail").querySelectorAll("button"))b.setAttribute("aria-pressed","false");
-    $("studio-view").setAttribute("aria-pressed",String(!home));
-    $("shell-title").textContent=home?$("ws-area-name").textContent:(state?describeProject():"Плагины");
+    selectNavigation(home ? $("home-view") : $("studio-view"));
+    $("shell-title").textContent=home?$("ws-area-name").textContent:(state?describeProject():"Редактор плагинов");
     if(home)workspace?.refresh().catch(e=>report(e.message,true));else {workspace?.suspend();editor.refresh();}
   }
-  async function openChat(incoming) {
-    await guard(async()=>{switchView(false);await chatProject(incoming);});
+  function openPlugin(key, incoming) {
+    const launcher = railButtons.get(key);
+    if (!incoming && launcher?.getAttribute("aria-pressed") === "true") { navigation++; return; }
+    return guard(async () => {
+      const turn = ++navigation;
+      if (key === chatKey && !await shelf.load(key)) {
+        const data = P.fresh(key); data.draft = await chatFiles();
+        if (turn !== navigation) return;
+        try { await shelf.save(key, data, "missing"); }
+        catch (e) { if (e.code !== "CONFLICT") throw e; }
+      }
+      if (!await load(key, turn, true)) return;
+      const files = activeRelease(state)?.files || (key === chatKey ? await chatFiles() : null);
+      if (turn !== navigation) return;
+      if (!files) throw Error("У плагина нет активной версии.");
+      switchView(false);
+      await display(files, incoming, launcher);
+    });
   }
+  const openChat = incoming => openPlugin(chatKey, incoming);
   $("chat").onclick = run(()=>openChat());
-  $("studio-view").onclick = run(async()=>{if(!state)await startEditor();else if(!dirty)await load(current);closeFrame();switchView(false);showMode("source");});
-  $("home-view").onclick = run(async()=>{if(!workspace)return;closeFrame();switchView(true);});
+  $("studio-view").onclick = run(async () => {
+    const turn = ++navigation;
+    if (!state) await startEditor(turn);
+    else if (!dirty) await load(current, turn, true);
+    if (turn !== navigation) return;
+    closeFrame(); switchView(false); showMode("source");
+  });
   async function selfFiles(get = text) {
     const bundle = JSON.parse(await get("app.json"));
     const needed = bundle.assets.filter(path => /^(core\/|packages\/|ui\/|vendor\/|plugins\/(studio|web-chat)\/|app\.json$)/.test(path));
@@ -364,6 +438,7 @@
     const data = P.fresh(name); data.draft = await selfFiles(); await newProject(name,data);
   })));
   async function attachFolder() {
+    const turn = ++navigation;
     let db, label, list, get;
     if (resources) {
       const attached = await resources.attach("folder","write"); bindings.set(attached.id,attached);
@@ -399,9 +474,10 @@
       }
       await db.save(key,data,"missing");
     }
-    backends.set(key,db); await load(key); report("Папка · " + label);
+    backends.set(key,db);
+    if (await load(key, turn)) { switchView(false); report("Папка · " + label); }
   }
-  $("folder").onclick = run(() => guard(attachFolder));
+  $("folder").onclick = run(() => { $("plugin-menu").hidePopover(); return guard(attachFolder); });
   async function resourcesDialog() {
     dialog("Ресурсы и инструменты");
     if (resources) {
@@ -476,18 +552,27 @@
     if (client) { host = await client.request("app.info",{}); resources = RNowResources.create(client); }
     $("environment").textContent = host ? "Excel · " + host.version : embedded ? "Копия · память предпросмотра" : "Браузер · RNow " + product.version;
     if (host) $("environment").title = host.configPath;
-    if(embedded){document.body.classList.add("embedded-mode");switchView(false);await startEditor();return;}
-    const app=await json("app.json");
-    workspace=await RNowWorkspaceUI({client,resources,host,shelf,backends,vendor,versions,libraries,catalog,text,
-      signal:lifetime.signal,permissions:[...app.permissions,"draft.read","draft.edit"],changed:choices,guide:await text("plugins/web-chat/authoring.md"),
-      loadLibrary,report,dialog,body,el:element,openChat,enter(){if(!document.body.classList.contains("workspace-mode")){closeFrame();switchView(true);}}});
-    $("workspace").hidden=false;switchView(true);
+    if (embedded) {
+      document.body.classList.add("embedded-mode"); switchView(false); await startEditor();
+    } else {
+      const app=await json("app.json");
+      workspace=await RNowWorkspaceUI({client,resources,host,shelf,backends,vendor,versions,libraries,catalog,text,
+        signal:lifetime.signal,permissions:[...app.permissions,"draft.read","draft.edit"],changed:choices,guide:await text("plugins/web-chat/authoring.md"),
+        loadLibrary,report,dialog,body,el:element,openChat,enter(){
+          navigation++;
+          if(!document.body.classList.contains("workspace-mode")){closeFrame();switchView(true);}
+        }});
+      $("workspace").hidden=false;switchView(true);
+    }
+    $("ws-rail").inert = false;
+    await restoreLaunchers();
   }
-  async function startEditor() {
+  async function startEditor(turn = ++navigation) {
     const keys = await shelf.list();
-    if (keys.length) await load(keys[0]); else {
-      try { await newProject("Мой плагин"); }
-      catch (e) { if (e.code !== "CONFLICT") throw e; await load("Мой плагин"); }
+    if (turn !== navigation) return;
+    if (keys.length) await load(keys[0], turn); else {
+      try { await newProject("Мой плагин", undefined, turn); }
+      catch (e) { if (e.code !== "CONFLICT") throw e; await load("Мой плагин", turn); }
     }
   }
   window.addEventListener("beforeunload",e=>{if(dirty||workspace?.hasDirty()){e.preventDefault();e.returnValue="";}});

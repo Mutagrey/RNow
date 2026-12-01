@@ -178,7 +178,9 @@ window.RNowWorkspaceUI = async function (options) {
     body.append(button("Подключить проект плагина",()=>connect("studio",picker.value,access.value==="write")));
   }
   function setSection(id){
-    section=id;for(const b of $("ws-rail").querySelectorAll("[data-area]"))b.setAttribute("aria-pressed",String(b.dataset.area===id));
+    section=id;
+    if(document.body.classList.contains("workspace-mode"))
+      for(const b of $("ws-rail").querySelectorAll("[data-area]"))b.setAttribute("aria-pressed",String(b.dataset.area===id));
     $("ws-side-title").textContent=({sources:"Источники",search:"Поиск",wiki:"Wiki"})[id];
     $("ws-search-form").hidden=id!=="search";$("ws-results").hidden=id!=="search";$("ws-tree").hidden=id==="search";
     if(id==="search")$("ws-query").focus();
@@ -253,7 +255,7 @@ window.RNowWorkspaceUI = async function (options) {
     for(const r of record().roots){try{live.set(r.identity,await sources.restore(r));}catch{/* Explicit reconnect remains in the tree. */}}
     if(!rec && host?.binding){const {id:binding,...r}=await resources.describe(host.binding);await sources.restore(r);live.set(r.identity,r);record().roots.push(r);}
     if(!rec)await save();
-    localStorage.setItem("rnow.workspace.last",id);$("ws-area-name").textContent=record().name;$("shell-title").textContent=record().name;
+    localStorage.setItem("rnow.workspace.last",id);$("ws-area-name").textContent=record().name;
     documents.reset();documents.empty(attach);review.reset();$("ws-tree").replaceChildren();tree();chips();setSection("sources");return true;
   }
   documents=RNowWorkspaceDocuments({sources,info:id=>live.get(id),choose,collectNotes,loadLibrary,report,el,button,run});

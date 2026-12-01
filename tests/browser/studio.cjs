@@ -14,8 +14,11 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
   assert(await evaluate('document.querySelector(".CodeMirror").getBoundingClientRect().height > 200'));
   const choose = text => evaluate('Array.from(document.querySelectorAll("#panel-body button")).find(b=>b.textContent === '+JSON.stringify(text)+').click()');
   const edit = v => evaluate('document.querySelector(".CodeMirror").CodeMirror.setValue('+JSON.stringify(v)+'); document.querySelector(".CodeMirror").CodeMirror.replaceRange(" ", {line:0,ch:0});');
-  await click("create");await evaluate('document.querySelector("#panel-body input").value="Браузерный тест"');await choose("Создать");
-  await until('document.getElementById("project").value === "Браузерный тест" && !document.querySelector("dialog").open');
+  const launcher = 'document.querySelector(\'#plugin-rail button[aria-label="Сводка отчёта"]\')';
+  await click("plugin-add");assert(await evaluate('document.querySelector("#plugin-menu").matches(":popover-open")'));
+  await click("create");await evaluate('document.querySelector("#panel-body input").value="Сводка отчёта"');await choose("Создать");
+  await until('document.getElementById("project").value === "Сводка отчёта" && !document.querySelector("dialog").open');
+  assert.equal(await evaluate(launcher), null);
   await click("preview");await until('document.querySelector("#frame-box iframe")?.srcdoc.includes("Мой плагин")');
   const frameSessions = new Map();
   async function frameEval(expression) {
@@ -44,11 +47,37 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
   assert.equal(await frameEval('(()=>{try{return parent.document.body!=null}catch{return false}})()'),false);
   await click("source");await click("publish");await until('document.getElementById("status").value.includes("1.0.0")');
   await evaluate('Array.from(document.querySelectorAll("#tree button")).find(b=>b.textContent==="plugin.json").click()');
-  const m=JSON.parse(await evaluate('document.querySelector(".CodeMirror").CodeMirror.getValue()'));m.version="1.1.0";await edit(JSON.stringify(m,null,2));
+  const m=JSON.parse(await evaluate('document.querySelector(".CodeMirror").CodeMirror.getValue()'));m.version="1.1.0";m.config.title="Выпуск 1.1";await edit(JSON.stringify(m,null,2));
   await click("diff");await until('document.querySelector("#changes .add")');await click("publish");await until('document.getElementById("status").value.includes("1.1.0")');
-  await click("versions");await choose("Вернуть");await until('document.getElementById("status").value.includes("1.0.0")');
-  await call("Page.navigate",{url:studio});await until('!!document.getElementById("ws-area-name")?.textContent');await click("studio-view");await until('document.getElementById("project")?.options.length===2');
-  await evaluate('const p=document.getElementById("project");p.value="Браузерный тест";p.dispatchEvent(new Event("change"))');
+  await until(launcher+'?.title.includes("1.1.0")');
+  await click("versions");await choose("Вернуть");await until(launcher+'?.title.includes("1.0.0")');
+  const folderLauncher = 'document.querySelector(\'#plugin-rail button[aria-label="Справочник"]\')';
+  await evaluate(`(async()=>{
+    const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle("tools",{create:true});
+    const draft=RNowProject.fresh("Справочник");await RNowProject.folderStore(dir).save("",RNowProject.activate(draft,{}),"missing");
+    window.showDirectoryPicker=async()=>dir;
+  })()`);
+  await click("plugin-add");await click("folder");await until(folderLauncher+'?.title.includes("1.0.0")');
+  await evaluate(folderLauncher+'.click()');await until('document.body.classList.contains("plugin-mode") && document.querySelector("#shell-title").textContent==="Справочник"');
+  await call("Page.navigate",{url:studio});await until('!!document.getElementById("ws-area-name")?.textContent && '+launcher+'?.title.includes("1.0.0")');
+  assert.equal(await evaluate(folderLauncher),null);
+  const railLayout = `(()=>{const rect=id=>document.getElementById(id).getBoundingClientRect(),rail=rect("ws-rail");
+    return rail.width===44 && rail.right<=rect("ws-sidebar").left && rect("chat").right<=rail.right &&
+      rect("plugin-add").top>=rect("plugin-rail").bottom && !document.querySelector(".workspace-topbar button,.workspace-topbar select");})()`;
+  assert(await evaluate(railLayout));
+  await call("Emulation.setDeviceMetricsOverride",{width:540,height:720,deviceScaleFactor:1,mobile:false});
+  try { assert(await evaluate(railLayout)); } finally { await call("Emulation.clearDeviceMetricsOverride"); }
+  await evaluate('(async()=>{'+launcher+'.click();document.getElementById("ws-nav-search").click();const db=RNowProject.openBrowserStore();await db.list();await db.close();})()');
+  assert(await evaluate('document.body.classList.contains("workspace-mode") && document.querySelector("#ws-nav-search[aria-pressed=true]")!==null'));
+  await evaluate(launcher+'.click()');await until('document.body.classList.contains("plugin-mode")');
+  await waitFrame('document.querySelector("h1")?.textContent==="Мой плагин"');
+  assert(await evaluate(launcher+'.getAttribute("aria-pressed")==="true" && document.querySelectorAll("#ws-rail [aria-pressed=true]").length===1 && document.querySelector(".workspace-topbar").getBoundingClientRect().height===0 && document.querySelector("#frame-box iframe").getBoundingClientRect().top===0'));
+  await click("studio-view");await until('document.getElementById("project")?.value==="Сводка отчёта" && !document.querySelector("#frame-box iframe")');
+  await edit("черновик");await evaluate(launcher+'.click()');await until('document.querySelector("#panel[open]")?.textContent.includes("без сохранения")');
+  await click("dismiss");assert.equal(await evaluate('document.querySelector("#editor .CodeMirror").CodeMirror.getValue()')," черновик");
+  await evaluate(launcher+'.click()');await choose("Продолжить без сохранения");await until('document.body.classList.contains("plugin-mode")');
+  await click("studio-view");await until('document.getElementById("project")?.options.length===2 && !document.querySelector("#frame-box iframe")');
+  console.log("PASS browser / desktop and narrow plugin rail, persisted active release after rollback, stale selection, dirty draft and return to editor");
   await until('document.getElementById("tree")?.innerText.includes("plugin.json")');
   await click("versions");await until('document.getElementById("panel-body").textContent.includes("1.0.0 · активна")');await click("dismiss");
   await click("libraries");await until('document.getElementById("panel-title").textContent==="Локальные библиотеки"');assert.equal(await evaluate('document.querySelectorAll("#panel-body a[href^=https]").length'),4);await choose("Подключить");await until('document.querySelector(".CodeMirror").CodeMirror.getValue().includes("5.65.16")');
@@ -81,7 +110,7 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
   await waitFrame('document.querySelector("#title").textContent==="Локальный чат" && !document.body.hasAttribute("aria-busy")');
   await frameEval('document.querySelector("#message").value="черновик на Mac";document.querySelector("#message").dispatchEvent(new Event("input"))');
   await until(`(async()=>{const db=RNowProject.openBrowserStore("rnow.review.v1");const keys=await db.list();let ok=false;for(const k of keys)if(k.endsWith(".chat.json"))ok=(await db.load(k)).value.draft.text==="черновик на Mac";await db.close();return ok;})()`);
-  await click("chat-source");await until('!document.body.classList.contains("chat-mode") && !document.querySelector("#frame-box iframe")');
+  await click("studio-view");await until('!document.body.classList.contains("plugin-mode") && !document.querySelector("#frame-box iframe")');
   await click("chat");await waitFrame('document.querySelector("#message").value==="черновик на Mac"');
   assert(await frameEval('document.querySelector("#message").getBoundingClientRect().width>240 && document.querySelector("main").scrollWidth<=document.querySelector("main").clientWidth'));
   assert.equal(await evaluate(`(async()=>{const db=RNowProject.openBrowserStore();const r=await db.load("Веб-чат");await db.close();return r.value.draft["notes.txt"];})()`),"мои изменения");

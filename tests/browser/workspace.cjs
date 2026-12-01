@@ -34,12 +34,15 @@ module.exports=async function ({call,evaluate,until,click,base,bindings,byteFixt
     window.wsRead=async name=>(await (await dir.getFileHandle(name)).getFile()).text();
   })()`);
   await attach("Папка");await expand("Отчёт");await selectFile("app.js");
+  assert.equal(await evaluate(css("#shell-title")+'.textContent'),"Отчёт / app.js");
   await evaluate('document.querySelector("#ws-document .CodeMirror").CodeMirror.setValue(\'document.querySelector("h1").textContent="Отчёт за апрель";\')');
   await press("#ws-tools","Просмотр");await until(css("#ws-document iframe")+'?.srcdoc.includes("Отчёт за апрель")');
   assert.equal(await evaluate(css("#ws-document iframe")+'.getAttribute("sandbox")'),"allow-scripts");
   assert(await evaluate('wsRead("app.js").then(v=>v.includes("март"))'));
   await press("#ws-tools","Сохранить");assert(await evaluate('wsRead("app.js").then(v=>v.includes("апрель"))'));
-  await add();await selectFile("Правила.md");
+  await add();await press("#ws-tools","Код");
+  await click("plugin-add");await until('document.querySelector("#plugin-menu").matches(":popover-open")');
+  await shot("00-plugin-rail");await click("plugin-add");await selectFile("Правила.md");
   await evaluate('const s=document.querySelector("#ws-tools select");s.selectedIndex=2;s.dispatchEvent(new Event("change"));');await add();
   await press("#ws-rail","Поиск");await type("#ws-query","двух знаков");await set("ws-find");
   assert.match(await evaluate(css("#ws-results")+'.innerText'),/Правила.md · 4/);
@@ -95,7 +98,7 @@ module.exports=async function ({call,evaluate,until,click,base,bindings,byteFixt
   console.log("PASS browser / local PDF attachment contains only the explicitly selected page");
   await click("studio-view");await until('!document.body.classList.contains("workspace-mode")');
   const project=async name=>{
-    await click("create");await until('document.querySelector("#panel[open] input")!==null');
+    await click("plugin-add");await click("create");await until('document.querySelector("#panel[open] input")!==null');
     await type("#panel-body input",name);await press("#panel-body","Создать");
     await until('document.getElementById("project").value==='+q(name)+' && !document.querySelector("#panel").open');
     await press("#tree","app.js");

@@ -14,7 +14,14 @@ window.RNowWorkspaceDocuments = function ({sources,info,choose,collectNotes,load
     cleanup();const c=el("div");c.className="ws-empty";c.append(el("h1","Откройте источник"),
       el("p","Работайте с файлами и книгами рядом. В запрос попадут выбранные вами фрагменты."),button("Подключить источник",attach));area.append(c);
   }
+  function updateTitle() {
+    if (!document.body.classList.contains("workspace-mode")) return;
+    const node = active?.node, root = node && info(node.owner)?.name;
+    const path = node?.path || node?.name;
+    $("shell-title").textContent = path ? (root && root !== path ? root + " / " + path : path) : $("ws-area-name").textContent;
+  }
   function strip(){const list=$("ws-tabs");list.replaceChildren();
+    updateTitle();
     for(const t of tabs.values()){
       const b=button(t.node.name+(t.dirty?" •":""),()=>show(t));b.title=RNowFileIcons.label(t.node)+" · "+(t.node.path||t.node.name);b.prepend(RNowFileIcons.draw(t.node));
       b.setAttribute("role","tab");b.setAttribute("aria-selected",String(active===t));list.append(b);
@@ -221,5 +228,5 @@ window.RNowWorkspaceDocuments = function ({sources,info,choose,collectNotes,load
     beforeApply(s){if([...tabs.values()].some(t=>t.dirty && matches(t,s)))throw Error("Сначала сохраните или перечитайте черновик открытого документа.");},
     async refresh(turn){for(const t of tabs.values())if(!t.dirty && turn.sources.some(s=>turn.revisions[s.ref] && matches(t,s)))await reload(t,false);},
     suspend(){if(active && ["preview","original"].includes(active.mode))cleanup();graph?.stopSimulation();},
-    async refreshEditor(){if(active && !area.childElementCount)await show(active);else editor?.refresh();},dispose:cleanup};
+    async refreshEditor(){updateTitle();if(active && !area.childElementCount)await show(active);else editor?.refresh();},dispose:cleanup};
 };
