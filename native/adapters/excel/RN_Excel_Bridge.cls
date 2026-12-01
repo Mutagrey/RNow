@@ -83,7 +83,7 @@ Public Function Handle(ByVal requestJson As String) As String
     Set mBook = mAnchor
     ' Native authority is attached to each implementation. Descriptors are discovery metadata.
     Select Case CLng(command.Item("handler"))
-        Case RN_CMD_SHEETS, RN_CMD_SELECTION, RN_CMD_READ
+        Case RN_CMD_SHEETS, RN_CMD_SELECTION, RN_CMD_READ, RN_CMD_SHEET_OBJECTS
             If Not mAllowRead Then BridgeFail "READ_DISABLED", "Excel read access was not granted."
             Set mBook = mBindings.BookFor(TargetBook(parameters), False)
         Case RN_CMD_WRITE, RN_CMD_CHECK_RANGE
@@ -163,6 +163,7 @@ Public Function Handle(ByVal requestJson As String) As String
             Set result = JsonObject()
             result.Add "commands", RN_PublicCommands()
         Case RN_CMD_SHEETS: Set result = SheetsInfo()
+        Case RN_CMD_SHEET_OBJECTS: Set result = SheetObjects(RequireString(parameters, "sheet", 31))
         Case RN_CMD_SELECTION: Set result = SelectionInfo()
         Case RN_CMD_READ
             Set result = JsonRangeResult(ResolveRange(RequireString(parameters, "sheet", 31), _
@@ -297,6 +298,26 @@ Private Function SheetsInfo() As Object
     Next sheet
     result.Add "sheets", sheets
     Set SheetsInfo = result
+End Function
+
+Private Function SheetObjects(ByVal sheetName As String) As Object
+    Dim sheet As Excel.Worksheet, table As Excel.ListObject, drawing As Excel.ChartObject
+    Dim result As Object, item As Object, items As New Collection
+    Set sheet = mBook.Worksheets(sheetName)
+    If sheet.ListObjects.Count + sheet.ChartObjects.Count > 512 Then BridgeFail "LIMIT_EXCEEDED", "Too many objects on this sheet."
+    For Each table In sheet.ListObjects
+        Set item = JsonObject(): item.Add "kind", "table": item.Add "name", table.Name
+        item.Add "address", table.Range.Address(False, False, xlA1)
+        items.Add item
+    Next table
+    For Each drawing In sheet.ChartObjects
+        Set item = JsonObject(): item.Add "kind", "chart": item.Add "name", drawing.Name
+        item.Add "anchor", drawing.TopLeftCell.Address(False, False, xlA1)
+        item.Add "chartType", CLng(drawing.Chart.ChartType)
+        If drawing.Chart.HasTitle Then item.Add "title", drawing.Chart.ChartTitle.Text
+        items.Add item
+    Next drawing
+    Set result = JsonObject(): result.Add "items", items: Set SheetObjects = result
 End Function
 
 Private Function SelectionInfo() As Object

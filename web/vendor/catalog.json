@@ -139,6 +139,30 @@
       ],
       "licenseFile": "vendor/pdf-lib/LICENSE.md",
       "licenseSha256": "f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb"
+    },
+    {
+      "id": "vis-network",
+      "version": "10.1.2",
+      "license": "Apache-2.0 OR MIT",
+      "browserRuntimeDependencies": [],
+      "download": "https://registry.npmjs.org/vis-network/-/vis-network-10.1.2.tgz",
+      "files": [
+        {
+          "path": "vendor/vis-network/vis-network.min.js",
+          "donor": "web/js/vendor/vis-network.source.js",
+          "url": "https://cdn.jsdelivr.net/npm/vis-network@10.1.2/standalone/umd/vis-network.min.js",
+          "sha256": "433a41882bdc868fe88ca69c6105d1353d513caa48d99047e19747d27b9d8160",
+          "upstreamSha256": "fc674cfa6cceb27a3b40ff4ea75c204a2d8570fb39b9a627127cf7039e141ad4"
+        }
+      ],
+      "licenseFile": "vendor/vis-network/LICENSE-MIT",
+      "licenseSha256": "1f65085e54c036645082257618db2c7b787e68c3b02485e214ecd09e0834ee8f",
+      "additionalLicenses": [
+        {
+          "path": "vendor/vis-network/LICENSE-APACHE-2.0",
+          "sha256": "1509904280a272780fd69c04b858f512cf216f8e3464a0dd98d8f34416feced9"
+        }
+      ]
     }
   ]
 }

@@ -12,13 +12,14 @@ window.RNowFrame = (() => {
     if (url.origin !== "https://bundle.invalid" || url.search || url.hash) throw Error("Требуется локальный файл: " + path);
     return decodeURIComponent(url.pathname.slice(1));
   }
-  async function build(files, manifest, catalog, getAsset, embedded = {}) {
+  async function build(files, manifest, catalog, getAsset, embedded = {}, readLocal) {
     // A template never enters the Studio DOM. The new document installs CSP before its content.
     const doc = new DOMParser().parseFromString(files[manifest.entry], "text/html");
     for (const node of doc.querySelectorAll("base,meta[http-equiv]")) node.remove();
     const deferred = [];
     for (const node of doc.querySelectorAll("script[src],link[rel=stylesheet]")) {
       const name = local(manifest.entry, node.getAttribute("src") || node.getAttribute("href"));
+      if (!Object.hasOwn(files, name) && readLocal) files[name] = await readLocal(name);
       if (!Object.hasOwn(files, name)) throw Error("В проекте нет " + name);
       if (node.tagName === "SCRIPT") {
         const script = insertScript(doc,files[name]);
@@ -45,12 +46,10 @@ window.RNowFrame = (() => {
         const id=++serial; return new Promise((resolve,reject)=>{ waiting.set(id,{resolve,reject}); port.postMessage({id,name,args}); }); }
       window.RNowEmbedded = ${inline(embedded)};
     })();`));
-    for (const [id, version] of Object.entries(manifest.dependencies)) {
-      const pkg = catalog.packages.find(p => p.id === id && p.version === version);
-      if (!pkg) throw Error("Нет локальной версии " + id);
-      const assets = pkg.files.filter(f => id !== "codemirror" || /\/codemirror\.min\.(js|css)$/.test(f.path));
+    for (const pkg of RNowProject.orderedLibraries(manifest.dependencies,catalog)) {
+      const assets = pkg.files.filter(f => pkg.id !== "codemirror" || /\/codemirror\.min\.(js|css)$/.test(f.path));
       for (const f of assets) {
-        const source = await getAsset(f.path);
+        const source = pkg.local ? f.source : await getAsset(f.path);
         if (f.path.endsWith(".css")) { const style = doc.createElement("style"); style.textContent = source; prefix.append(style); }
         else prefix.append(insertScript(doc, source));
       }

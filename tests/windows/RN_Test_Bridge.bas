@@ -13,6 +13,7 @@ Public Function RN_CheckBridge() As String
     Dim sheet As Excel.Worksheet, bridge As RN_Excel_Bridge
     Dim config As RN_HostConfig, response As Object, result As Object
     Dim request As Object, parameters As Object, capabilities As Object
+    Dim table As Excel.ListObject, chartBox As Excel.ChartObject, item As Object
     Dim sessionId As String, pageId As String, oldPageId As String
     Dim matrix(1 To 2, 1 To 4) As Variant, replacement(1 To 1, 1 To 1) As Variant
     Dim actual As Variant, rows As Object, unicodeText As String
@@ -42,6 +43,17 @@ Public Function RN_CheckBridge() As String
     sessionId = CStr(result.Item("sessionId")): pageId = CStr(result.Item("pageId"))
     BS_Assert Len(sessionId) > 0 And Len(pageId) > 0, "Handshake did not provide session/page identities."
     BS_Assert CStr(result.Item("workbook")) = temporaryBook.Name, "Bridge bound to the wrong workbook."
+
+    ' Create objects only in this self-check's temporary workbook.
+    sheet.Range("K1").Value2 = "Amount": sheet.Range("K2").Value2 = 1
+    Set table = sheet.ListObjects.Add(xlSrcRange, sheet.Range("K1:K2"), , xlYes)
+    Set chartBox = sheet.ChartObjects.Add(4, 4, 180, 80)
+    chartBox.Chart.ChartType = xlColumnClustered
+    Set parameters = JsonObject(): parameters.Add "binding", result.Item("binding"): parameters.Add "sheet", sheet.Name
+    Set result = BS_Result(BS_Call(bridge, BS_Request("objects", "excel.objects", sessionId, pageId, parameters)), "sheet objects")
+    Set rows = result.Item("items"): BS_Assert rows.Count = 2, "Expected a table and a chart."
+    Set item = rows.Item(1): BS_Assert CStr(item.Item("address")) = "K1:K2", "Wrong table address."
+    Set item = rows.Item(2): BS_Assert CStr(item.Item("name")) = chartBox.Name, "Wrong chart identity."
 
     unicodeText = ChrW$(&H4E2D) & vbLf & "line 2"
     matrix(1, 1) = "=1+1": matrix(1, 2) = "0012345678901234567890"
@@ -147,7 +159,7 @@ Cleanup:
         RN_CheckBridge = "FAIL bridge: " & description & cleanupError
     Else
         Debug.Print "PASS: bridge handshake, exact values/JSON read-back, duplicate ID, stale page, read-only capability."
-        RN_CheckBridge = "PASS workbook / access / revision / stale page"
+        RN_CheckBridge = "PASS workbook / objects / access / revision / stale page"
     End If
 End Function
 

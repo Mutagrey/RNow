@@ -182,6 +182,13 @@
       "permission": "vba.write",
       "mutates": false,
       "cancellable": false
+    },
+    {
+      "name": "excel.objects",
+      "handler": "SHEET_OBJECTS",
+      "permission": "excel.read",
+      "mutates": false,
+      "cancellable": false
     }
   ]
 }

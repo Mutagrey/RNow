@@ -1,45 +1,14 @@
-/* Local workbench themes and responsive layout. No external assets. */
+/* Excel range editor. Shell palette and control sizes come from the shared theme. */
 :root {
-  color-scheme:light;
-  --bg:#f4f6f9;
-  --surface:#fff;
-  --panel:#f9fafc;
-  --ink:#233149;
-  --muted:#6d7c91;
-  --line:#e0e6ef;
-  --accent:#315ee7;
-  --accent-soft:#edf2ff;
-  --accent-hover:#244eca;
-  --success:#237d62;
-  --success-bg:#edf8f3;
-  --danger:#ac3941;
-  --danger-bg:#fff1f0;
-  --warning:#8d6719;
-  --shadow:0 5px 20px #21304d06;
-  --radius:9px;
-  font-family:'Segoe UI',Arial,sans-serif;
+  --bg:var(--canvas);
+  --panel:var(--surface-subtle);
+  --muted:var(--ink-muted);
+  --danger-bg:var(--danger-soft);
+  --success-bg:var(--success-soft);
+  --radius:var(--shell-radius);
+  font-family:var(--font);
   font-size:13px;
 }
-
-:root[data-theme=dark] {
-  color-scheme:dark;
-  --bg:#141b28;
-  --surface:#1b2434;
-  --panel:#182131;
-  --ink:#e1e7f2;
-  --muted:#a2aec2;
-  --line:#303d52;
-  --accent:#8aa7ff;
-  --accent-soft:#283859;
-  --accent-hover:#aac0ff;
-  --success:#7bd2b3;
-  --success-bg:#203b35;
-  --danger:#ff9fa2;
-  --danger-bg:#422b35;
-  --warning:#e6be74;
-  --shadow:none;
-}
-
 * {
   box-sizing:border-box;
 }
@@ -112,8 +81,8 @@ h3 {
 }
 
 .topbar {
-  height:68px;
-  min-height:68px;
+  height:var(--shell-top-height);
+  min-height:var(--shell-top-height);
   display:flex;
   align-items:center;
   gap:22px;
@@ -128,20 +97,6 @@ h3 {
   align-items:center;
   width:182px;
   flex-shrink:0;
-}
-
-.brand-mark {
-  display:grid;
-  place-items:center;
-  width:35px;
-  height:35px;
-  background:#315ee7;
-  color:#fff;
-  border-radius:10px;
-  font-size:22px;
-  font-weight:650;
-  letter-spacing:-2px;
-  padding-right:2px;
 }
 
 .brand strong {
@@ -171,18 +126,6 @@ h3 {
   text-overflow:ellipsis;
   overflow:hidden;
   max-width:290px;
-}
-
-.book-mark {
-  display:grid;
-  place-items:center;
-  color:var(--success);
-  font-size:12px;
-  font-weight:700;
-  border:1px solid var(--line);
-  border-radius:4px;
-  width:23px;
-  height:26px;
 }
 
 .top-actions {
@@ -257,7 +200,7 @@ h3 {
 }
 
 :root[data-theme=dark] .button.primary {
-  color:#13203c;
+  color:var(--ink);
 }
 
 .button.primary:hover:not(:disabled) {
@@ -1060,7 +1003,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background:#0f172a80;
+  background:var(--scrim);
 }
 
 dialog h2 {

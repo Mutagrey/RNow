@@ -93,6 +93,10 @@ async function main() {
     await call("Page.enable");
     await call("Runtime.enable");
     const version = (await call("Browser.getVersion")).product;
+    if(process.argv[2]==="workspace"){
+      await require("./workspace.cjs")({call,evaluate,until,click,base,bindings,byteFixture});
+      assert.deepEqual(exceptions,[]);return;
+    }
     const workbench = base + "/web/plugins/workbench/index.html";
     await call("Page.navigate", { url: workbench });
     await until(sel("last-error-code") + '?.textContent === "NO_HOST"');
@@ -142,6 +146,7 @@ async function main() {
     await until('document.querySelector("#code-editor")?.value === "Проверка сохранения"');
     await click("command-open"); await until(sel("palette") + ".open");
     await require("./studio.cjs")({call, evaluate, until, click, base, bindings, byteFixture});
+    await require("./workspace.cjs")({call,evaluate,until,click,base,bindings,byteFixture});
     assert.deepEqual(exceptions, []);
     console.log("PASS browser / prototype edit, reload, command palette");
   } finally {

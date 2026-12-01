@@ -28,6 +28,7 @@ Public Const RN_CMD_VBA_READ As Long = 23
 Public Const RN_CMD_VBA_WRITE As Long = 24
 Public Const RN_CMD_CHECK_RANGE As Long = 25
 Public Const RN_CMD_CHECK_VBA As Long = 26
+Public Const RN_CMD_SHEET_OBJECTS As Long = 27
 
 Public Function RN_Commands() As Collection
     Dim result As New Collection
@@ -57,5 +58,6 @@ Public Function RN_Commands() As Collection
     RN_AddCommand result, "vba.write", RN_CMD_VBA_WRITE, "vba.write", True, False
     RN_AddCommand result, "excel.checkRangeWrite", RN_CMD_CHECK_RANGE, "excel.write", False, False
     RN_AddCommand result, "vba.checkWrite", RN_CMD_CHECK_VBA, "vba.write", False, False
+    RN_AddCommand result, "excel.objects", RN_CMD_SHEET_OBJECTS, "excel.read", False, False
     Set RN_Commands = result
 End Function

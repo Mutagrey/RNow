@@ -19,10 +19,13 @@
       } };
   }
   const shelf = embedded ? memoryStore() : P.openBrowserStore();
+  const libraryStore = embedded ? memoryStore() : P.openBrowserStore("rnow.libraries.v1");
   const backends = new Map(), bindings = new Map(), selectedTools = new Set(["draft.read"]);
+  const lifetime = new AbortController();
   const client = !embedded && window.chrome?.webview ? RNBridge.createClient(chrome.webview, { timeoutMs: 60000 }) : null;
-  let host, resources, vendor, libraries, catalog, versions, current, state, revision, file, saved, tabs, mode = "source";
-  let dirty = false, locked = false, frameClose, launch = 0, resourceId = "";
+  let host, resources, vendor, builtins, catalog, current, state, revision, file, saved, tabs, mode = "source";
+  const libraries={packages:[]},versions=Object.create(null);
+  let dirty = false, locked = false, frameClose, launch = 0, resourceId = "", workspace;
   const editor = CodeMirror.fromTextArea($("code"), { lineNumbers: true, indentUnit: 2, tabSize: 2, lineWrapping: true });
   editor.getInputField().setAttribute("aria-label", "Код файла");
   const body = $("panel-body"), panel = $("panel");
@@ -78,14 +81,14 @@
         prefix += "/" + part;
         if (!groups.has(prefix)) {
           const group = element("details"); group.open = !!filter || file.startsWith(prefix.slice(1) + "/");
-          group.append(element("summary",part)); parent.append(group); groups.set(prefix, group);
+          const summary=element("summary",part);summary.prepend(RNowFileIcons.draw({kind:"folder"}));group.append(summary);parent.append(group);groups.set(prefix, group);
         }
         parent = groups.get(prefix);
       }
-      const b = button(parts.at(-1), () => selectFile(path)); b.setAttribute("aria-current", String(file === path)); parent.append(b);
+      const b = button(parts.at(-1), () => selectFile(path));b.prepend(RNowFileIcons.draw({path}));b.title=RNowFileIcons.label({path})+" · "+path;b.setAttribute("aria-current", String(file === path)); parent.append(b);
     }
     for (const path of tabs) {
-      const b = button(path.split("/").at(-1), () => selectFile(path)); b.setAttribute("role","tab"); b.title = path;
+      const b = button(path.split("/").at(-1), () => selectFile(path)); b.setAttribute("role","tab");b.prepend(RNowFileIcons.draw({path}));b.title=RNowFileIcons.label({path})+" · "+path;
       b.setAttribute("aria-selected", String(path === file)); $("tabs").append(b);
     }
   }
@@ -108,6 +111,7 @@
     selectedTools.clear(); selectedTools.add("draft.read"); resourceId = "";
     let entry; try { entry = JSON.parse(state.draft["plugin.json"]).entry; } catch { /* Editable invalid draft. */ }
     tabs = []; selectFile(Object.hasOwn(state.draft,entry) ? entry : "plugin.json"); mark(false); await choices(); report();
+    if(!document.body.classList.contains("workspace-mode"))$("shell-title").textContent=describeProject();
   }
   function guard(fn) {
     if (locked) return;
@@ -222,18 +226,22 @@
       ok("Открыть с этими правами",()=>{accepted=true;panel.close();});
     });
   }
-  async function display(files) {
+  async function display(files, incoming) {
     closeFrame();
     const mine = launch, m = P.manifest(files,versions), life = new AbortController();
     const self = m.id === "rnow.studio" && Object.hasOwn(files,"plugins/studio/studio.js");
     let reviewTools;
     try {
-      if (m.id === "rnow.web-chat" && files["review.js"]) {
+      if (m.id === "rnow.web-chat" && (files["review.js"] || m.dependencies["rnow.review"])) {
         if (embedded) throw Error("Откройте веб-чат в основной Мастерской для доступа к локальной истории.");
         const stock = await chatFiles();
         const modified = Object.keys(files).length !== Object.keys(stock).length || Object.keys(stock).some(k => files[k] !== stock[k]);
         if (modified && !await confirmReview(m.name)) return;
-        reviewTools = await RNowReviewHost.create({client,resources,host,shelf,backends,vendor,versions,catalog,text,signal:life.signal,manifest:m,changed:choices,guide:files["authoring.md"]});
+        reviewTools = await RNowReviewHost.create({client,resources,host,shelf,backends,vendor,libraries,versions,catalog,text,signal:life.signal,manifest:m,changed:choices,guide:files["authoring.md"],incoming,
+          async returnReply(reply){
+            if(await workspace.receive(reply))setTimeout(()=>{if(mine===launch){closeFrame();switchView(true);}},0);
+            return true;
+          }});
       }
       const page = await RNowFrame.build(files,m,libraries,text,self ? files : {});
       if (mine !== launch) {life.abort();return;}
@@ -250,7 +258,10 @@
       const scope = packages.createScope();
       frameClose = () => { life.abort(); scope.dispose().catch(e => report(e.message,true)); frame.remove(); };
       await scope.resolve({id:m.id,version:m.version});
-      if (reviewTools && mine === launch) document.body.classList.add("chat-mode");
+      if (reviewTools && mine === launch) {
+        document.body.classList.add("chat-mode");$("shell-title").textContent=m.name;
+        $("chat").setAttribute("aria-pressed","true");$("studio-view").setAttribute("aria-pressed","false");
+      }
     } catch(e) {
       life.abort();
       if(mine===launch && frameClose)closeFrame();
@@ -278,13 +289,22 @@
       body.append(row);
     }
   };
-  $("libraries").onclick = () => {
+  async function refreshLibraries(){
+    const local=await Promise.all((await libraryStore.list()).map(async k=>(await libraryStore.load(k)).value));
+    libraries.packages=[...vendor.packages,...builtins.packages,...local];
+    for(const pkg of libraries.packages){
+      const pins=libraries.packages.filter(p=>p.id===pkg.id).map(p=>p.version);
+      versions[pkg.id]=pins.length===1?pins[0]:pins;
+    }
+  }
+  $("libraries").onclick = run(async () => {
+    await refreshLibraries();
     dialog("Локальные библиотеки");
     for (const pkg of libraries.packages) {
       const row = element("div"); row.className = "row"; row.append(element("span",pkg.id + " " + pkg.version));
       const script = pkg.files.find(f => pkg.id === "codemirror" ? f.path.endsWith("/codemirror.min.js") : f.path.endsWith(".js"));
       let url;
-      if(script.url){
+      if(script?.url){
         const a=element("a","Скачать JS");a.href=script.url;a.target="_blank";a.rel="noopener noreferrer";row.append(a);
         url=element("input");url.readOnly=true;url.value=script.url;url.setAttribute("aria-label","Ссылка для скачивания "+pkg.id);
       }
@@ -294,25 +314,47 @@
       }));
       body.append(row);if(url)body.append(url);
     }
-  };
+    body.append(element("h3","Опубликовать свой JS"));
+    const source=input("Файл проекта","","select");
+    for(const name of Object.keys(state.draft).filter(k=>/\.js$/i.test(k)))source.add(new Option(name,name,false,name===file));
+    const id=input("ID библиотеки"),version=input("Версия библиотеки","1.0.0");
+    ok("Опубликовать библиотеку",async()=>{
+      const manifest=P.manifest(state.draft,versions);
+      const pkg=P.publishLibrary(id.value.trim(),version.value.trim(),state.draft[source.value]||"",manifest.dependencies,libraries);
+      await libraryStore.save(pkg.id+"@"+pkg.version,pkg,"missing");await refreshLibraries();
+      panel.close();report("Библиотека доступна плагинам · "+pkg.id+"@"+pkg.version);
+    });
+  });
   async function chatFiles() {
     const files={};
-    for (const name of ["plugin.json","index.html","panel.css","panel.js","review.js","history.js","authoring.md"])
+    for (const name of ["plugin.json","index.html","panel.css","panel.js","authoring.md"])
       files[name]=await text("plugins/web-chat/"+name);
     return files;
   }
-  async function chatProject() {
-    const key = "Веб-чат · рецензирование";
+  async function chatProject(incoming) {
+    const key = "Веб-чат · мастерская";
     if (!await shelf.load(key)) {
       const data=P.fresh(key);data.draft=await chatFiles();await newProject(key,data);
     } else await load(key);
-    await display(state.draft);
+    await display(state.draft,incoming);
   }
-  $("chat-source").onclick = run(async () => {closeFrame();await load(current);showMode("source");});
-  $("chat").onclick = run(() => guard(chatProject));
+  $("chat-source").onclick = run(async () => {closeFrame();await load(current);switchView(false);showMode("source");});
+  function switchView(home) {
+    document.body.classList.toggle("workspace-mode",home);
+    for(const b of $("ws-rail").querySelectorAll("button"))b.setAttribute("aria-pressed","false");
+    $("studio-view").setAttribute("aria-pressed",String(!home));
+    $("shell-title").textContent=home?$("ws-area-name").textContent:(state?describeProject():"Плагины");
+    if(home)workspace?.refresh().catch(e=>report(e.message,true));else {workspace?.suspend();editor.refresh();}
+  }
+  async function openChat(incoming) {
+    await guard(async()=>{switchView(false);await chatProject(incoming);});
+  }
+  $("chat").onclick = run(()=>openChat());
+  $("studio-view").onclick = run(async()=>{if(!state)await startEditor();else if(!dirty)await load(current);closeFrame();switchView(false);showMode("source");});
+  $("home-view").onclick = run(async()=>{if(!workspace)return;closeFrame();switchView(true);});
   async function selfFiles(get = text) {
     const bundle = JSON.parse(await get("app.json"));
-    const needed = bundle.assets.filter(path => /^(core\/|packages\/resource-formats|ui\/text-diff|vendor\/|plugins\/(studio|web-chat)\/|app\.json$)/.test(path));
+    const needed = bundle.assets.filter(path => /^(core\/|packages\/|ui\/|vendor\/|plugins\/(studio|web-chat)\/|app\.json$)/.test(path));
     const pairs = await Promise.all(needed.map(async k => [k,await get(k)]));
     const files = Object.fromEntries(pairs);
     files["plugin.json"] = files["plugins/studio/plugin.json"];
@@ -430,17 +472,25 @@
     if (!AbortSignal.any || !window.structuredClone) throw Error("Для мастерской нужен WebView2 или Chrome с AbortSignal.any и structuredClone.");
     const product = await json("core/product.json");
     [vendor,catalog] = await Promise.all([json("vendor/catalog.json"),json("core/tools.json")]);
-    libraries={packages:[...vendor.packages,...(await json("core/libraries.json")).packages]};
-    versions = Object.fromEntries(libraries.packages.map(p => [p.id,p.version]));
+    builtins=await json("core/libraries.json");await refreshLibraries();
     if (client) { host = await client.request("app.info",{}); resources = RNowResources.create(client); }
     $("environment").textContent = host ? "Excel · " + host.version : embedded ? "Копия · память предпросмотра" : "Браузер · RNow " + product.version;
     if (host) $("environment").title = host.configPath;
+    if(embedded){document.body.classList.add("embedded-mode");switchView(false);await startEditor();return;}
+    const app=await json("app.json");
+    workspace=await RNowWorkspaceUI({client,resources,host,shelf,backends,vendor,versions,libraries,catalog,text,
+      signal:lifetime.signal,permissions:[...app.permissions,"draft.read","draft.edit"],changed:choices,guide:await text("plugins/web-chat/authoring.md"),
+      loadLibrary,report,dialog,body,el:element,openChat,enter(){if(!document.body.classList.contains("workspace-mode")){closeFrame();switchView(true);}}});
+    $("workspace").hidden=false;switchView(true);
+  }
+  async function startEditor() {
     const keys = await shelf.list();
     if (keys.length) await load(keys[0]); else {
       try { await newProject("Мой плагин"); }
       catch (e) { if (e.code !== "CONFLICT") throw e; await load("Мой плагин"); }
     }
   }
-  window.addEventListener("pagehide", () => { closeFrame(); resources?.dispose(); client?.dispose(); shelf.close(); }, {once:true});
+  window.addEventListener("beforeunload",e=>{if(dirty||workspace?.hasDirty()){e.preventDefault();e.returnValue="";}});
+  window.addEventListener("pagehide", () => { lifetime.abort();closeFrame();resources?.dispose();client?.dispose();shelf.close();libraryStore.close(); }, {once:true});
   run(start)();
 })();

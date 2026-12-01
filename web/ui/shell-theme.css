@@ -1,0 +1,122 @@
+/* Selected product tokens and compact controls from RNAssistant. See docs/ORIGINS.md. */
+:root {
+  color-scheme: light;
+  --canvas: #eef0f2;
+  --surface: #ffffff;
+  --surface-subtle: #f7f8f9;
+  --surface-hover: #e8edf0;
+  --surface-selected: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --ink: #263238;
+  --ink-muted: #69777e;
+  --ink-faint: #7a837e;
+  --line: #dce2e5;
+  --line-strong: #c9d0cc;
+  --palette-green: #35684b;
+  --palette-blue: #355fba;
+  --palette-violet: #7550ad;
+  --palette-rose: #aa4564;
+  --palette-amber: #94611b;
+  --accent: var(--palette-green);
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  --accent-ink: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --warning: #86571b;
+  --success: #287348;
+  --success-soft: #eaf5ed;
+  --warning-soft: #fbf2df;
+  --danger: #ad443c;
+  --danger-soft: #f9eeeb;
+  --info: #426683;
+  --info-soft: #ecf2f7;
+  --syntax-key: var(--palette-violet);
+  --syntax-string: var(--palette-green);
+  --syntax-number: var(--palette-blue);
+  --scrim: #1d242255;
+  --shadow: 0 8px 28px #20303b1a;
+  --focus: var(--accent);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius-sm: 10px;
+  --control-compact: 30px;
+  --navigation-width-default: 224px;
+  --navigation-heading-height: 41px;
+  --tree-row-height: 32px;
+  --tree-gap: 5px;
+  --tree-icon: 15px;
+  --shell-top-height: 40px;
+  --shell-rail-width: 44px;
+  --shell-rail-control: 36px;
+  --shell-rail-inset: 3px;
+  --shell-icon: 17px;
+  --shell-status-height: 24px;
+  --shell-tab-height: 34px;
+  --shell-radius: 6px;
+  --shell-control: 28px;
+  --shell-inspector-width: 300px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #151a1e;
+  --surface: #21262b;
+  --surface-subtle: #1c2126;
+  --surface-hover: #2b343c;
+  --surface-selected: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --ink: #e0e6e9;
+  --ink-muted: #9ba9b2;
+  --ink-faint: #99a2a8;
+  --line: #343d45;
+  --line-strong: #515960;
+  --accent: #9bc8a5;
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, white);
+  --accent-ink: #172c1d;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --warning: #e5c18b;
+  --success: #8bd4a2;
+  --success-soft: #273c2d;
+  --warning-soft: #3b3222;
+  --danger: #f0aaa1;
+  --danger-soft: #412b29;
+  --info: #adc8df;
+  --info-soft: #2c3540;
+  --syntax-key: #c7adf2;
+  --syntax-string: #9bc8a5;
+  --syntax-number: #a4bffc;
+  --scrim: #080a0daa;
+  --shadow: 0 8px 28px #0006;
+  --focus: var(--accent);
+}
+* {box-sizing:border-box}
+html,body {margin:0;color:var(--ink);background:var(--surface);font:14px/1.45 var(--font)}
+[hidden] {display:none!important}
+button,input,select,textarea {font:inherit;color:inherit}
+button,select,input:not([type=checkbox]):not([type=radio]),textarea {border:1px solid var(--line);border-radius:var(--shell-radius);background:var(--surface)}
+button {display:inline-flex;align-items:center;justify-content:center;gap:var(--tree-gap);min-height:var(--shell-control);padding:4px 9px;color:var(--ink);font:500 var(--text-sm)/1.4 var(--font);cursor:pointer}
+button:hover:enabled {background:var(--surface-hover);border-color:var(--line-strong)}
+button:disabled {opacity:.5;cursor:default}
+button.primary {color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+button.primary:hover:enabled {color:var(--accent-ink);background:var(--accent-hover);border-color:var(--accent-hover)}
+button[aria-pressed=true]:not(.primary) {color:var(--accent);background:var(--surface-selected)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible {outline:2px solid var(--focus);outline-offset:1px}
+input:not([type=checkbox]):not([type=radio]),select,textarea {padding:5px 8px;min-width:0;font-size:var(--text-sm)}
+input::placeholder,textarea::placeholder {color:var(--ink-faint)}
+button svg,.file-icon {flex:none;width:var(--shell-icon);height:var(--shell-icon);fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.file-icon {vertical-align:middle;pointer-events:none}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+h1,h2,h3,p {margin:0}h2 {font-size:var(--text-sm);font-weight:600}h3 {font-size:13px}
+a {color:var(--accent)}
+dialog {width:min(570px,94vw);max-height:86vh;overflow:auto;border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:16px;color:var(--ink);background:var(--surface);box-shadow:var(--shadow)}
+dialog::backdrop {background:var(--scrim)}
+dialog label {font-size:var(--text-sm)}dialog pre {white-space:pre-wrap;overflow-wrap:anywhere}
+output {color:var(--ink-muted);overflow-wrap:anywhere}output[data-error=true] {color:var(--danger)}
+summary {cursor:pointer}
+.vba-diff-line {display:grid;grid-template-columns:1em 2.5em 2.5em 1fr;font:12px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.vba-diff-line.add {background:var(--success-soft)}.vba-diff-line.remove {background:var(--danger-soft)}
+.vba-diff-summary {color:var(--ink-muted);font-size:var(--text-xs)}

@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict");
-const review=require("../../web/plugins/web-chat/review.js"),P=require("../../web/plugins/studio/project.js");
+const review=require("../../web/packages/review.js"),P=require("../../web/plugins/studio/project.js");
 const Chat=require("../../web/plugins/web-chat/service.js");
 const src=(ref,text,kind="file")=>({ref,kind,name:ref,text,revision:"r0",writable:true});
 const action=(id,target,anchor,text)=>({id,target,label:id,kind:"replace",anchor,text});
@@ -62,7 +62,7 @@ test("URL keeps path and search, rejects credentials and arbitrary schemes",()=>
   for(const u of ["http://example.com","file:///tmp/chat","https://a:b@example.com","data:text/html,test"])assert.throws(()=>Chat.address(u));
 });
 test("sent context and original reply are immutable, deduplicated, verified on reopen; a stale catalog write cannot replace them",async()=>{
-  const Journal=require("../../web/plugins/web-chat/history.js"),records=new Map();let version=0;
+  const Journal=require("../../web/packages/journal.js"),records=new Map();let version=0;
   const store={load:async k=>structuredClone(records.get(k)),save:async(k,value,expected)=>{
     if((records.get(k)?.revision??"missing")!==expected)throw Object.assign(Error("conflict"),{code:"CONFLICT"});
     const revision="r"+ ++version;records.set(k,{value:structuredClone(value),revision});return revision;

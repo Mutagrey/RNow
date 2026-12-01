@@ -78,7 +78,7 @@
       if (a.kind === "plugin.create") {
         fields(a,[...base,"files"]);
         assert(s.kind==="plugin" && a.files && !Array.isArray(a.files) && typeof a.files==="object","Требуется заранее выбранный новый плагин.");
-        const project = typeof module==="object" && module.exports ? require("../studio/project.js") : globalThis.RNowProject;
+        const project = typeof module==="object" && module.exports ? require("../plugins/studio/project.js") : globalThis.RNowProject;
         const manifest=project.manifest(a.files,s.versions);
         assert(manifest.name===s.name,"Имя в plugin.json должно совпадать с выбранным названием.");
       } else if (a.kind === "cells") {

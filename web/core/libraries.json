@@ -1,7 +1,11 @@
 {
   "schemaVersion": 1,
   "packages": [
-    {"id":"rnow.project","version":"1.0.0","kind":"library","files":[{"path":"plugins/studio/project.js"}]},
+    {"id":"rnow.project","version":"1.0.0","kind":"library","files":[{"path":"packages/project-v1.js"}]},
+    {"id":"rnow.project","version":"1.1.0","kind":"library","files":[{"path":"plugins/studio/project.js"}]},
+    {"id":"rnow.journal","version":"1.0.0","kind":"library","files":[{"path":"packages/journal.js"}]},
+    {"id":"rnow.review","version":"1.0.0","kind":"library","dependencies":{"rnow.project":"1.1.0"},"files":[{"path":"packages/review.js"}]},
+    {"id":"rnow.ui","version":"1.0.0","kind":"library","files":[{"path":"ui/shell-theme.css"}]},
     {"id":"rnow.text-diff","version":"1.0.0","kind":"library","files":[{"path":"ui/text-diff.js"}]}
   ]
 }

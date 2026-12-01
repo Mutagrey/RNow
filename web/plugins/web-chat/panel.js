@@ -10,6 +10,7 @@
   let nodes=[],project,chat,record,revision,library,connected="",boundPage="",profile={},profileRevision="missing",timer,epoch=0,busy=false,conflict=false;
   const live=new Set(), views=new Map(), selected=new Map();
   const key=(node,suffix)=>node.id+"."+suffix+".json";
+  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,"0")).join("");
   function say(s="",error=false){const t=dlg.open?$("dialog-error"):$("status");t.textContent=s;t.dataset.error=String(error);}
   async function work(fn){
     if(busy){say("Дождитесь завершения текущей операции.");return;}busy=true;document.body.setAttribute("aria-busy","true");
@@ -226,6 +227,7 @@
       const s=await checkRemote();if(s.busy)throw Error("На сайте ещё формируется ответ.");
       if(replaced && (!replaced.run || s.latestRun!==replaced.run || s.session!==replaced.session))throw Error("Последний запрос на сайте изменился. Подготовьте обычное уточнение.");
       const turn={id:id(),...(replaced && {replaces:replaced.id}),time:new Date().toISOString(),message,prompt,sources,instructions:record.instructions,skills,session:s.session,status:"prepared",receipts:{},revisions:{},answers:{}};
+      if(record.draft.origin && record.draft.promptHash===await digest(prompt))turn.origin=record.draft.origin;
       record.turns.push(turn);record.draft={text:"",sources:[],nextRef:1};$("message").value="";await save();
       dlg.close();render();
       try{const receipt=await call("submit",{prompt,session:s.session,replaceRun:replaced?.run});turn.run=receipt.run;turn.status="waiting";await save();render();poll(turn);}
@@ -293,6 +295,7 @@
     const parsed=views.get(t.id)!=="raw",body=el("section");
     const tab=(title,val)=>{const b=button(title,()=>{views.set(t.id,val);render();},"tab");b.setAttribute("aria-pressed",String(parsed===(val==="review")));return b;};
     entry.append(row(tab("Предложения","review"),tab("Исходный ответ","raw")),body);
+    if(t.origin)entry.append(button("Открыть ответ в мастерской",()=>call("returnReply",{origin:t.origin,prompt:t.prompt,raw:t.raw,formatted:t.formatted,edited:t.edited})));
     if(!parsed){body.append(el("pre",t.raw));return entry;}
     let review;
     try{review=R.parse(t.edited??t.formatted??t.raw,t.sources);}catch(e){
@@ -315,13 +318,13 @@
     for(const a of review.actions){
       const s=t.sources.find(v=>v.ref===a.target),card=el("div");card.className="card";card.dataset.action=a.id;
       const state=t.receipts[a.id]?.state||"pending",labels={applied:"Применено",pending:"Предложено",writing:"Требует сверки",unknown:"Результат неизвестен",rejected:"Отклонено при записи"};
-      const c=check(a.label,selections.has(a.id),card);c.disabled=state==="applied";c.onchange=()=>c.checked?selections.add(a.id):selections.delete(a.id);
+      const c=check(a.label,selections.has(a.id),card);c.disabled=!!t.origin || state==="applied";c.onchange=()=>c.checked?selections.add(a.id):selections.delete(a.id);
       card.append(el("small",s.name+" · "+labels[state]));changes(s,a,card);
       if(["unknown","writing"].includes(state))card.append(button("Сверить с источником",async()=>{await restoreTargets(t,[a]);await R.reconcile(t,s.ref,io,save);render();}));
-      else if(state!=="applied")card.append(button("Применить",()=>apply([a])));
+      else if(!t.origin && state!=="applied")card.append(button("Применить",()=>apply([a])));
       body.append(card);
     }
-    if(review.actions.length>1)body.append(row(button("Применить выбранные",()=>apply(review.actions.filter(a=>selections.has(a.id)))),button("Применить все",()=>apply(review.actions))));
+    if(!t.origin && review.actions.length>1)body.append(row(button("Применить выбранные",()=>apply(review.actions.filter(a=>selections.has(a.id)))),button("Применить все",()=>apply(review.actions))));
     if(review.questions.length){
       const form=el("section"),getters=[];form.className="card";form.append(el("h3","Уточнения"));
       for(const q of review.questions){
@@ -352,6 +355,19 @@
     const flush=()=>{if(!record||!textChanged||conflict)return;if(busy){draftTimer=setTimeout(flush,600);return;}work(save);};
     draftTimer=setTimeout(flush,600);
   };
+  async function importRequest(draft) {
+    // A separate draft preserves any existing conversation and its unsent message.
+    const group=nodes.find(n=>n.kind==="project" && n.workspace===draft.workspace) ||
+      {schemaVersion:1,id:id(),kind:"project",name:draft.workspace,workspace:draft.workspace,source:null,created:Date.now()};
+    if(!nodes.includes(group))await putNode(group);
+    const n={schemaVersion:1,id:id(),kind:"chat",parent:group.id,name:draft.message.slice(0,72),created:Date.now()};
+    await putNode(n);await loadChat(n);
+    record.draft={text:draft.message,sources:draft.sources,nextRef:1+Math.max(0,...draft.sources.map(s=>Number(s.ref.slice(1)))),
+      origin:draft.origin,promptHash:await digest(R.compose(draft.message,draft.sources,draft.instructions,draft.skills))};
+    record.instructions=draft.instructions;record.skills=draft.skills.map(text=>({text,on:true}));
+    $("message").value=draft.message;await save();render();say("Запрос из мастерской готов к проверке.");
+  }
   work(async()=>{library=await call("library");nodes=(await call("nodes")).sort((a,b)=>a.created-b.created);
+    const draft=await call("incoming");if(draft){await importRequest(draft);return;}
     const last=nodes.filter(n=>n.kind==="chat").at(-1);if(last)await loadChat(last);else{project=nodes.find(n=>n.kind==="project");render();}});
 })();

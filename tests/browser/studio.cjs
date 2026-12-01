@@ -9,6 +9,7 @@ const Chat = require("../../web/plugins/web-chat/service.js");
 module.exports = async function checkStudio({call, evaluate, until, click, base, bindings, byteFixture}) {
   const studio = base + "/web/plugins/studio/index.html";
   await call("Page.navigate",{url:studio});
+  await until('!document.getElementById("workspace")?.hidden && !!document.getElementById("ws-area-name")?.textContent');await click("studio-view");
   await until('document.getElementById("project")?.value === "Мой плагин"');
   assert(await evaluate('document.querySelector(".CodeMirror").getBoundingClientRect().height > 200'));
   const choose = text => evaluate('Array.from(document.querySelectorAll("#panel-body button")).find(b=>b.textContent === '+JSON.stringify(text)+').click()');
@@ -46,11 +47,11 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
   const m=JSON.parse(await evaluate('document.querySelector(".CodeMirror").CodeMirror.getValue()'));m.version="1.1.0";await edit(JSON.stringify(m,null,2));
   await click("diff");await until('document.querySelector("#changes .add")');await click("publish");await until('document.getElementById("status").value.includes("1.1.0")');
   await click("versions");await choose("Вернуть");await until('document.getElementById("status").value.includes("1.0.0")');
-  await call("Page.navigate",{url:studio});await until('document.getElementById("project")?.options.length===2');
+  await call("Page.navigate",{url:studio});await until('!!document.getElementById("ws-area-name")?.textContent');await click("studio-view");await until('document.getElementById("project")?.options.length===2');
   await evaluate('const p=document.getElementById("project");p.value="Браузерный тест";p.dispatchEvent(new Event("change"))');
   await until('document.getElementById("tree")?.innerText.includes("plugin.json")');
   await click("versions");await until('document.getElementById("panel-body").textContent.includes("1.0.0 · активна")');await click("dismiss");
-  await click("libraries");assert.equal(await evaluate('document.querySelectorAll("#panel-body a[href^=https]").length'),3);await choose("Подключить");await until('document.querySelector(".CodeMirror").CodeMirror.getValue().includes("5.65.16")');
+  await click("libraries");await until('document.getElementById("panel-title").textContent==="Локальные библиотеки"');assert.equal(await evaluate('document.querySelectorAll("#panel-body a[href^=https]").length'),4);await choose("Подключить");await until('document.querySelector(".CodeMirror").CodeMirror.getValue().includes("5.65.16")');
   await click("save");await until('document.getElementById("save").disabled');
   // Start a second IDB transaction with an obsolete revision.
   assert.equal(await evaluate(`(async()=>{const a=RNowProject.openBrowserStore(),b=RNowProject.openBrowserStore();
@@ -203,8 +204,16 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
     await waitFrame('document.querySelectorAll("[data-action]").length===3');assert.deepEqual(writes,[]);
     await fb("Применить",'[data-action="a2"]');await waitFrame('document.querySelector(\'[data-action="a2"] small\').textContent.includes("Применено")');
     assert.deepEqual(writes,["Second"]);assert.match(modules.Second,/updated = 2/);
+    await until('(()=>{const f=document.querySelector("#frame-box iframe"),r=f.getBoundingClientRect();return r.width>400 && r.height>300 && document.elementFromPoint(r.x+80,r.y+55)===f;})()');
+    if(process.env.RNOW_SCREENSHOTS){
+      const dest=path.resolve(process.env.RNOW_SCREENSHOTS);await fs.mkdir(dest,{recursive:true});
+      await call("Page.bringToFront");await frameEval('document.querySelector("[data-action=a2]").scrollIntoView({block:"center"})');
+      await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+      const {data}=await call("Page.captureScreenshot",{format:"png",fromSurface:true});
+      await fs.writeFile(path.join(dest,"05-web-chat.png"),Buffer.from(data,"base64"));
+    }
     await fb("Исходный ответ","#feed");assert.equal(await frameEval('document.querySelector("#feed .entry section pre").textContent'),raw);
-    await call("Page.navigate",{url:studio});await until('document.getElementById("project")?.options.length>0');await click("chat");
+    await call("Page.navigate",{url:studio});await until('!!document.getElementById("ws-area-name")?.textContent');await click("studio-view");await until('document.getElementById("project")?.options.length>0');await click("chat");
     await waitFrame('document.querySelectorAll("[data-action]").length===3');
     assert.equal(await frameEval('document.querySelectorAll("[data-action] .diff").length'),3);
     assert((await frameEval('document.querySelector(\'[data-action="a2"] small\').textContent')).includes("Применено"));
@@ -233,6 +242,21 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
     assert.deepEqual(created.draft,files);assert.equal(created.active,null);
     await fb("Исходный ответ","#feed .entry:last-child");assert.equal(await frameEval('document.querySelector("#feed .entry:last-child section pre").textContent'),"неверный ответ");
     console.log("PASS browser / questions, existing plugin, vendor, actual capabilities and authoring guide, local repair, reviewed creation of an inactive Studio draft");
+    await click("home-view");await until('document.body.classList.contains("workspace-mode")');
+    await evaluate('const msg=document.querySelector("#ws-message");msg.value="Ответ по выбранному контексту";msg.dispatchEvent(new Event("input"))');
+    await click("ws-prepare");await until('!document.getElementById("ws-dock").hidden && !document.querySelector("#workspace[aria-busy]")');
+    await evaluate('[...document.querySelectorAll("#ws-review button")].find(b=>b.textContent==="В веб-чат").click()');
+    await waitFrame('document.querySelector("#message")?.value==="Ответ по выбранному контексту" && !document.body.hasAttribute("aria-busy")');
+    await fc("site-settings");await field("Полный URL",alt);await fb("Открыть сайт");
+    await waitFrame('document.querySelector("#dialog-error").textContent.includes("Войдите")');
+    await fb("Привязать открытый диалог");await closed();
+    const returned="Исходный ответ из внешнего диалога.";
+    await site("window.nextReply="+JSON.stringify(returned));await fc("preview");await fb("Отправить один раз");await closed();
+    await waitSite('window.sends.length===1 && document.querySelector("#working").hidden');
+    await fb("Забрать ответ с сайта","#feed");await fb("Сохранить ответ");await closed();
+    await fb("Открыть ответ в мастерской","#feed");await until('document.body.classList.contains("workspace-mode") && document.querySelector("#ws-review").innerText.includes("Исходный ответ из внешнего диалога.")');
+    assert.deepEqual(writes,["Second"]);
+    console.log("PASS browser / prepared workspace request through external site and original reply back to its workspace turn");
     await call("Page.navigate",{url:base+"/web/diagnostics/stream.html"});await until('typeof document.querySelector("#run")?.onclick === "function"');
     await click("run");await until('/PASS|FAIL/.test(document.querySelector("#result")?.textContent)',45000);
     assert.match(await evaluate('document.getElementById("result").textContent'),/PASS · 32 МиБ/);

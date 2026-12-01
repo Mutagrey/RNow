@@ -33,7 +33,7 @@
         (m.rules !== undefined && (!Array.isArray(m.rules) || !m.rules.every(v => typeof v === "string" && v.length <= 2000))))
       throw Error("Проверьте зависимости, config и rules.");
     for (const [id, version] of Object.entries(m.dependencies)) {
-      if (!own(versions, id) || !exact.test(version) || versions[id] !== version) throw Error("Недоступна зависимость " + id + "@" + version);
+      if (!own(versions, id) || !exact.test(version) || ![versions[id]].flat().includes(version)) throw Error("Недоступна зависимость " + id + "@" + version);
     }
     return m;
   }
@@ -150,5 +150,30 @@
       });
     } };
   }
-  return { manifest, path, fresh, verify, activate, rollback, openBrowserStore, nativeStore, folderStore, fileName };
+  function orderedLibraries(dependencies,catalog) {
+    const ordered=[],resolved=new Map(),visiting=new Set();
+    function visit(id,version) {
+      if(visiting.has(id))throw Error("Цикл библиотек: "+id);
+      if(resolved.has(id)){
+        if(resolved.get(id)!==version)throw Error("Конфликт версий библиотеки "+id);
+        return;
+      }
+      const pkg=catalog.packages.find(p=>p.id===id && p.version===version);
+      if(!pkg)throw Error("Нет локальной версии "+id+"@"+version);
+      visiting.add(id);
+      for(const [name,pin] of Object.entries(pkg.dependencies||{}))visit(name,pin);
+      visiting.delete(id);resolved.set(id,version);ordered.push(pkg);
+    }
+    for(const [id,version] of Object.entries(dependencies))visit(id,version);
+    return ordered;
+  }
+  function publishLibrary(id,version,source,dependencies,catalog) {
+    if(!/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(id) || id.length>64 || !exact.test(version) ||
+      !source.trim() || source.length>2097152)throw Error("Проверьте ID, точную версию и файл JS.");
+    if(Object.hasOwn(Object.prototype,id) || id==="prototype" || id.startsWith("rnow.") ||
+      catalog.packages.some(p=>p.id===id && (!p.local || p.version===version)))throw Error("Имя или версия библиотеки заняты.");
+    const pkg={id,version,kind:"library",local:true,dependencies:{...dependencies},files:[{path:"module.js",source}]};
+    orderedLibraries({[id]:version},{packages:[...catalog.packages,pkg]});return pkg;
+  }
+  return { manifest, path, fresh, verify, activate, rollback, openBrowserStore, nativeStore, folderStore, fileName,orderedLibraries,publishLibrary };
 });

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
   <title>RNow · Рабочая область</title>
+  <link rel="stylesheet" href="../../ui/shell-theme.css">
   <link rel="stylesheet" href="app.css">
   <script src="../../core/bridge.js" defer></script>
   <script src="../../ui/shell.js" defer></script>
@@ -14,8 +15,8 @@
   <a class="skip-link" href="#main">Перейти к рабочей области</a>
   <div class="shell" id="workbench">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">rn</span><div><strong>RNow</strong><small>Рабочая область</small></div></div>
-      <div class="book-title"><span class="book-mark" aria-hidden="true">X</span><span id="workbook">Книга не подключена</span></div>
+      <div class="brand"><div><strong>RNow</strong><small>Рабочая область</small></div></div>
+      <div class="book-title"><span id="workbook">Книга не подключена</span></div>
       <div class="top-actions">
         <span id="status" class="status waiting" role="status" aria-live="polite">Подключаемся…</span>
         <button id="connect" class="button quiet compact" type="button" title="Повторить подключение">Подключить</button>

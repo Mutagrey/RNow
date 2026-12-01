@@ -97,8 +97,8 @@ test("agent sees the selected schema only, arguments are validated and late resu
 });
 test("local vendor assets match the pinned inventory, actual SheetJS and pdf-lib decode their own output",async()=>{
   const v=require("../../web/vendor/catalog.json"),root=path.join(__dirname,"../../web");
-  assert.deepEqual(v.packages.map(p=>p.id),["codemirror","sheetjs","pdf-lib"]);
-  for(const p of v.packages)for(const f of [...p.files,{path:p.licenseFile,sha256:p.licenseSha256}]) {
+  assert.deepEqual(v.packages.map(p=>p.id),["codemirror","sheetjs","pdf-lib","vis-network"]);
+  for(const p of v.packages)for(const f of [...p.files,{path:p.licenseFile,sha256:p.licenseSha256},...(p.additionalLicenses||[])]) {
     assert.equal(createHash("sha256").update(readFileSync(path.join(root,f.path))).digest("hex"),f.sha256);
   }
   const XLSX=require("../../web/vendor/sheetjs/xlsx.full.min.js"), pdf=require("../../web/vendor/pdf-lib/pdf-lib.min.js");
