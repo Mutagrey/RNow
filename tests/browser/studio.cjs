@@ -59,6 +59,20 @@ module.exports = async function checkStudio({call, evaluate, until, click, base,
   })()`);
   await click("plugin-add");await click("folder");await until(folderLauncher+'?.title.includes("1.0.0")');
   await evaluate(folderLauncher+'.click()');await until('document.body.classList.contains("plugin-mode") && document.querySelector("#shell-title").textContent==="Справочник"');
+  const firstFolderKey = await evaluate('document.getElementById("project").value');
+  await click("plugin-add");await click("folder");
+  await until('!document.body.classList.contains("plugin-mode") && document.getElementById("status").value==="Папка · tools"');
+  assert.equal(await evaluate('document.getElementById("project").value'), firstFolderKey, "Reopening the same folder should select its existing project");
+  const folderButtons = 'document.querySelectorAll(\'#plugin-rail button[aria-label="Справочник"]\').length';
+  assert.equal(await evaluate(folderButtons), 1);
+  await evaluate(`(async()=>{
+    const other=await (await navigator.storage.getDirectory()).getDirectoryHandle("another",{create:true});
+    const dir=await other.getDirectoryHandle("tools",{create:true});
+    await RNowProject.folderStore(dir).save("",RNowProject.activate(RNowProject.fresh("Справочник"),{}),"missing");
+    window.showDirectoryPicker=async()=>dir;
+  })()`);
+  await click("plugin-add");await click("folder");await until(folderButtons+'===2 && document.getElementById("project").value!=='+JSON.stringify(firstFolderKey));
+  assert.notEqual(await evaluate('document.getElementById("project").value'), firstFolderKey, "Different folders with the same name are separate projects");
   await call("Page.navigate",{url:studio});await until('!!document.getElementById("ws-area-name")?.textContent && '+launcher+'?.title.includes("1.0.0")');
   assert.equal(await evaluate(folderLauncher),null);
   const railLayout = `(()=>{const rect=id=>document.getElementById(id).getBoundingClientRect(),rail=rect("ws-rail");

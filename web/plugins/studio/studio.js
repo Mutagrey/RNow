@@ -437,45 +437,65 @@
   $("copy").onclick = run(() => guard(() => promptText("Копия мастерской","Название проекта","Моя мастерская","Создать", async name => {
     const data = P.fresh(name); data.draft = await selfFiles(); await newProject(name,data);
   })));
-  async function attachFolder() {
-    const turn = ++navigation;
-    let db, label, list, get;
+  async function importFolder(root) {
+    let list, get;
     if (resources) {
-      const attached = await resources.attach("folder","write"); bindings.set(attached.id,attached);
-      label = attached.name; db = P.nativeStore(resources,attached.id);
-      list = async path => (await resources.list({binding:attached.id,path})).items;
-      get = async path => decode((await resources.read({binding:attached.id,path})).bytes);
+      list = async path => (await resources.list({binding:root.id,path})).items;
+      get = async path => decode((await resources.read({binding:root.id,path})).bytes);
     } else {
-      if (!window.showDirectoryPicker || embedded) throw Error("Выбор папки доступен в Chrome на localhost и в Excel.");
-      const dir = await showDirectoryPicker({mode:"readwrite"}); db = P.folderStore(dir); label = dir.name;
-      const child = async path => { let d = dir; for (const part of path.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part); return d; };
+      const child = async path => { let d = root; for (const part of path.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part); return d; };
       list = async path => { const rows = []; for await (const [name,item] of (await child(path)).entries()) rows.push({name,kind:item.kind === "directory" ? "folder" : "file"}); return rows; };
       get = async path => { const parts = path.split("/"), leaf = parts.pop(); const d = await child(parts.join("/")); return (await (await d.getFileHandle(leaf)).getFile()).text(); };
     }
-    const key = label + " · " + uid().slice(0,6);
-    if (!await db.load(key)) {
-      const data = P.fresh(label), files = await list("");
-      if (files.some(r => r.name === "plugin.json")) {
-        const sources = {}, walk = async (dir,depth) => {
-          if (depth > 12) throw Error("Слишком глубокое дерево.");
-          for (const entry of await list(dir)) {
-            if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-            const path = (dir && dir + "/") + entry.name;
-            if (entry.kind === "folder") await walk(path,depth+1);
-            else if (/\.(html?|js|css|json|md|txt)$/i.test(path) && path !== P.fileName) {
-              if (Object.keys(sources).length >= 160) throw Error("Лимит проекта — 160 файлов.");
-              sources[P.path(path)] = await get(path);
-            }
+    const data = P.fresh(root.name), files = await list("");
+    if (files.some(r => r.name === "plugin.json")) {
+      const sources = {}, walk = async (dir,depth) => {
+        if (depth > 12) throw Error("Слишком глубокое дерево.");
+        for (const entry of await list(dir)) {
+          if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+          const path = (dir && dir + "/") + entry.name;
+          if (entry.kind === "folder") await walk(path,depth+1);
+          else if (/\.(html?|js|css|json|md|txt)$/i.test(path) && path !== P.fileName) {
+            if (Object.keys(sources).length >= 160) throw Error("Лимит проекта — 160 файлов.");
+            sources[P.path(path)] = await get(path);
           }
-        };
-        await walk("",0); P.manifest(sources,versions); data.draft = sources;
-      } else if (files.some(f => f.name === "web") && (await list("web")).some(f => f.name === "app.json")) {
-        data.draft = await selfFiles(path => get("web/" + path));
-      }
-      await db.save(key,data,"missing");
+        }
+      };
+      await walk("",0); P.manifest(sources,versions); data.draft = sources;
+    } else if (files.some(f => f.name === "web") && (await list("web")).some(f => f.name === "app.json")) {
+      data.draft = await selfFiles(path => get("web/" + path));
     }
-    backends.set(key,db);
-    if (await load(key, turn)) { switchView(false); report("Папка · " + label); }
+    return data;
+  }
+  async function attachFolder() {
+    const turn = ++navigation;
+    if (!resources && (!window.showDirectoryPicker || embedded)) throw Error("Выбор папки доступен в Chrome на localhost и в Excel.");
+    const root = resources ? await resources.attach("folder","write") : await showDirectoryPicker({mode:"readwrite"});
+    let keepBinding = resources && bindings.has(root.id);
+    try {
+      let key;
+      for (const [candidate, db] of backends) {
+        const same = resources ? root.identity && root.identity === db.root.identity : await root.isSameEntry(db.root);
+        if (same) { key = candidate; break; }
+      }
+      if (turn !== navigation) return;
+      const existing = backends.get(key);
+      if (!existing || (resources && !bindings.has(existing.root.id))) {
+        key ??= root.name + " · " + uid().slice(0,6);
+        const db = resources ? P.nativeStore(resources,root.id) : P.folderStore(root);
+        if (!await db.load(key)) {
+          const data = await importFolder(root);
+          if (turn !== navigation) return;
+          await db.save(key,data,"missing");
+        }
+        if (turn !== navigation) return;
+        db.root = root; backends.set(key,db);
+        if (resources) { bindings.set(root.id,root); keepBinding = true; }
+      }
+      if (await load(key, turn)) { switchView(false); report("Папка · " + root.name); }
+    } finally {
+      if (resources && !keepBinding) { await resources.detach(root.id); bindings.delete(root.id); }
+    }
   }
   $("folder").onclick = run(() => { $("plugin-menu").hidePopover(); return guard(attachFolder); });
   async function resourcesDialog() {

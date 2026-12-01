@@ -123,9 +123,13 @@ module.exports=async function ({call,evaluate,until,click,base,bindings,byteFixt
   let code="Public Sub Total()\n  amount = 1\nEnd Sub",rev="v1",count=0,siteCalls=0;
   const book={id:"ws-book",name:"Бюджет.xlsm",identity:"book-fixture",kind:"workbook",write:true};
   const folder={id:"ws-folder",name:"Материалы",identity:"folder-fixture",kind:"folder",write:true};
+  const Project=require("../../web/plugins/studio/project.js");
+  const folderPlugin=Project.activate(Project.fresh("Сводка бюджета"),{});
+  const releasedFolders=[];
+  let pluginPicks=0, pickingPlugin=false;
   const files={"index.html":"<h1>Бюджет</h1>","app.js":"const year = 2026;","report.css":"body { margin: 0; }","settings.json":"{}","policy.md":"# Сводка\n## Расчёт\nПо кварталам.\n## Частное\nНе включать"};
   const fileRevs=Object.fromEntries(Object.keys(files).map(k=>[k,"missing"]));
-  for(const [k,v] of Object.entries(files)){
+  for(const [k,v] of Object.entries({...files,[Project.fileName]:JSON.stringify(folderPlugin)})){
     const target={binding:"review-history",path:"ws-"+k,size:Buffer.byteLength(v),expectedRevision:"missing"};
     const lease=await byteFixture.command("files.openWrite",target);
     const res=await fetch(base+lease.url+"0",{method:"PUT",body:v});assert(res.ok);
@@ -138,7 +142,8 @@ module.exports=async function ({call,evaluate,until,click,base,bindings,byteFixt
       if(req.method==="app.info")result={commands:contract.operations,version:"workspace-test",protocolVersion:1,pageId:"ws-page",sessionId:"ws-session",binding:book.id,capabilities:{read:true,vbaRead:true,vbaWrite:true,chat:false}};
       else if(req.method==="resources.describe")result=book;
       else if(req.method==="resources.list")result={items:[book]};
-      else if(req.method==="resources.attach")result=folder;
+      else if(req.method==="resources.attach")result=pickingPlugin?{...folder,id:"studio-folder-"+(++pluginPicks),identity:"plugin-folder"}:folder;
+      else if(req.method==="resources.detach" && p.binding.startsWith("studio-folder-")){releasedFolders.push(p.binding);result={};}
       else if(req.method==="excel.sheets"){assert.equal(p.binding,book.id);result={sheets:[{name:"Продажи"}]};}
       else if(req.method==="excel.objects")result={items:[{kind:"table",name:"Итоги",address:"B2:B3"},{kind:"chart",name:"Продажи по месяцам",anchor:"D2",chartType:51}]};
       else if(req.method==="excel.selection")result={available:true,sheet:"Продажи",address:"B2:B3"};
@@ -151,6 +156,10 @@ module.exports=async function ({call,evaluate,until,click,base,bindings,byteFixt
       }
       else if(req.method==="files.list" && p.binding===folder.id)result={items:Object.keys(files).map(name=>({name,kind:"file"}))};
       else if(req.method==="files.openRead" && p.binding===folder.id)result=await byteFixture.command(req.method,{binding:"review-history",path:"ws-"+p.path});
+      else if(req.method==="files.openRead" && p.binding.startsWith("studio-folder-")){
+        assert(!releasedFolders.includes(p.binding));assert.equal(p.path,Project.fileName);
+        result=await byteFixture.command(req.method,{binding:"review-history",path:"ws-"+p.path});
+      }
       else if(req.method.startsWith("chat.")){siteCalls++;throw Error("Chat must stay off");}
       else result=await byteFixture.command(req.method,p);
     }catch(e){error={code:e.code||"FIXTURE",message:e.message};}
@@ -173,5 +182,16 @@ module.exports=async function ({call,evaluate,until,click,base,bindings,byteFixt
     await press("#panel-body","Сохранить и разобрать");assert.equal(count,0);await press(".ws-card","Применить");assert.equal(count,1);assert.match(code,/amount = 2/);assert.equal(siteCalls,0);
     await press("#ws-tabs","Расчёт");await shot("03-excel-fixture");
     console.log("PASS browser + explicit Excel fixture / pinned workbook and folder, table/chart tree, range, VBA, wiki section, manual round trip with chat disabled");
+
+    pickingPlugin=true;
+    const plugin=css('#plugin-rail button[aria-label="Сводка бюджета"]');
+    for(let i=0;i<2;i++){
+      await click("plugin-add");await click("folder");
+      await until('!document.body.classList.contains("plugin-mode") && document.getElementById("status").value==="Папка · Материалы" && '+plugin);
+      await evaluate(plugin+'.click()');await until('document.body.classList.contains("plugin-mode") && document.querySelector("#frame-box iframe").title==="Сводка бюджета"');
+    }
+    assert.equal(await evaluate('document.querySelectorAll(\'#plugin-rail [aria-label="Сводка бюджета"]\').length'),1);
+    assert.equal(pluginPicks,2);assert.deepEqual(releasedFolders,["studio-folder-2"]);
+    console.log("PASS browser + explicit Excel fixture / repeated plugin folder selection keeps the original binding and releases the duplicate");
   }finally{await call("Page.removeScriptToEvaluateOnNewDocument",{identifier});bindings.delete(name);}
 };
